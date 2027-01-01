@@ -17,6 +17,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.calvimonti.ordenars.ui.screens.agregar.AgregarGastoScreen
 import com.calvimonti.ordenars.ui.screens.categorias.CategoriasScreen
+import com.calvimonti.ordenars.ui.screens.configuracion.BilleterasScreen
 import com.calvimonti.ordenars.ui.screens.configuracion.ConfiguracionScreen
 import com.calvimonti.ordenars.ui.screens.dashboard.DashboardScreen
 import com.calvimonti.ordenars.ui.screens.detalle.DetalleGastoScreen
@@ -54,7 +55,7 @@ fun OrdenARSNavGraph(
         when (ruta) {
             RutasOrdenARS.AGREGAR, RutasOrdenARS.HISTORIAL,
             RutasOrdenARS.PRESUPUESTO, RutasOrdenARS.CONFIGURACION,
-            RutasOrdenARS.CATEGORIAS, RutasOrdenARS.ESTADISTICAS ->
+            RutasOrdenARS.CATEGORIAS, RutasOrdenARS.ESTADISTICAS, RutasOrdenARS.BILLETERAS ->
                 navController.navigate(ruta)
             RutasOrdenARS.DASHBOARD -> navController.navigate(ruta) {
                 popUpTo(RutasOrdenARS.DASHBOARD)
@@ -96,7 +97,7 @@ fun OrdenARSNavGraph(
             DashboardScreen(
                 onNavegar = irA,
                 onVerTodoMovimientos = { irA(RutasOrdenARS.HISTORIAL) },
-                onVerTodoPresupuesto = { irA(RutasOrdenARS.PRESUPUESTO) },
+                onVerPresupuesto = { categoria -> navController.navigate(RutasOrdenARS.presupuestoDe(categoria)) },
                 onVerEstadisticas = { irA(RutasOrdenARS.ESTADISTICAS) },
                 onClickConfiguracion = { irA(RutasOrdenARS.CONFIGURACION) }
             )
@@ -109,11 +110,19 @@ fun OrdenARSNavGraph(
                 }
             )
         }
-        composable(RutasOrdenARS.PRESUPUESTO) {
-            PresupuestoScreen(onNavegar = irA)
+        composable(
+            route = RutasOrdenARS.PRESUPUESTO_RUTA,
+            arguments = listOf(
+                navArgument("categoria") { type = NavType.StringType; nullable = true; defaultValue = null }
+            )
+        ) {
+            PresupuestoScreen(onVolver = { navController.popBackStack() })
         }
         composable(RutasOrdenARS.CONFIGURACION) {
-            ConfiguracionScreen(onNavegar = irA)
+            ConfiguracionScreen(onVolver = { navController.popBackStack() }, onNavegar = irA)
+        }
+        composable(RutasOrdenARS.BILLETERAS) {
+            BilleterasScreen(onVolver = { navController.popBackStack() })
         }
         composable(RutasOrdenARS.CATEGORIAS) {
             CategoriasScreen(onVolver = { navController.popBackStack() })

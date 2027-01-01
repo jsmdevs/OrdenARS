@@ -1,8 +1,6 @@
 package com.calvimonti.ordenars.ui.screens.estadisticas
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,39 +8,38 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.PieChart
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.ResumenMoneda
+import com.calvimonti.ordenars.domain.model.VistaConsumos
+import com.calvimonti.ordenars.ui.components.EncabezadoPantalla
 import com.calvimonti.ordenars.ui.components.GraficoBarras
 import com.calvimonti.ordenars.ui.components.GraficoTorta
+import com.calvimonti.ordenars.ui.components.LeyendaConMontos
+import com.calvimonti.ordenars.ui.components.MontoText
+import com.calvimonti.ordenars.ui.components.NOMBRES_DE_MONEDAS
 import com.calvimonti.ordenars.ui.components.RebanadaGrafico
+import com.calvimonti.ordenars.ui.components.Segmentos
+import com.calvimonti.ordenars.ui.components.SelectorVista
 import com.calvimonti.ordenars.ui.components.formatearMonto
-import com.calvimonti.ordenars.ui.theme.FondoCard
 import com.calvimonti.ordenars.ui.theme.FondoPrincipal
-import com.calvimonti.ordenars.ui.theme.TextoPrimario
 import com.calvimonti.ordenars.ui.theme.TextoSecundario
-import com.calvimonti.ordenars.ui.theme.TextoTerciario
+import com.calvimonti.ordenars.ui.theme.colorDeCategoria
 
 @Composable
 fun EstadisticasScreen(
@@ -51,132 +48,73 @@ fun EstadisticasScreen(
     viewModel: EstadisticasViewModel = hiltViewModel()
 ) {
     val resumenPorMoneda by viewModel.resumenPorMoneda.collectAsStateWithLifecycle()
+    val vista by viewModel.vista.collectAsStateWithLifecycle()
+    var monedaElegida by rememberSaveable { mutableStateOf<Moneda?>(null) }
 
     Scaffold(
         modifier = modifier,
         containerColor = FondoPrincipal,
-        topBar = { EncabezadoEstadisticas(onVolver = onVolver) }
+        topBar = { EncabezadoPantalla("Estadísticas", onVolver) }
     ) { padding ->
-        if (resumenPorMoneda.isEmpty()) {
-            EstadoVacio(modifier = Modifier.fillMaxSize().padding(padding))
-            return@Scaffold
-        }
+        val resumenes = resumenPorMoneda ?: return@Scaffold
+        // Mientras no elija otra, la primera moneda que tenga gastos.
+        val moneda = monedaElegida ?: resumenes.firstOrNull()?.moneda ?: Moneda.ARS
+        val resumen = resumenes.find { it.moneda == moneda } ?: ResumenMoneda(moneda, emptyList())
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+                .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
-            Text(
-                viewModel.tituloPeriodo,
-                style = MaterialTheme.typography.bodySmall,
-                color = TextoSecundario
-            )
-            resumenPorMoneda.forEach { resumen -> SeccionMoneda(resumen) }
+            Segmentos(NOMBRES_DE_MONEDAS, moneda, onElegir = { monedaElegida = it })
+            Spacer(Modifier.height(32.dp))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        viewModel.tituloPeriodo,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextoSecundario
+                    )
+                    MontoText(
+                        formatearMonto(resumen.total, moneda),
+                        style = MaterialTheme.typography.displayMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                if (resumen.categorias.isNotEmpty()) SelectorVista(vista, viewModel::elegirVista)
+            }
+            Spacer(Modifier.height(32.dp))
+            if (resumen.categorias.isEmpty()) {
+                Text(
+                    "No hay gastos en ${moneda.nombre.lowercase()} este mes.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextoSecundario
+                )
+            } else {
+                Desglose(resumen, vista)
+            }
         }
     }
 }
 
 @Composable
-private fun SeccionMoneda(resumen: ResumenMoneda) {
+private fun Desglose(resumen: ResumenMoneda, vista: VistaConsumos) {
     val rebanadas = resumen.categorias.map { item ->
         RebanadaGrafico(
             etiqueta = item.categoria.nombre,
             valor = item.monto,
-            color = colorDesdeHex(item.categoria.color),
+            color = colorDeCategoria(item.categoria.color),
             icono = item.categoria.icono
         )
     }
-    Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        Column {
-            Text(
-                formatearMonto(resumen.total, resumen.moneda),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = TextoPrimario
-            )
-            Text(
-                "gastado este mes en ${resumen.moneda.nombre.lowercase()}",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextoSecundario
-            )
-        }
-
-        TarjetaGrafico(titulo = "Distribución por categoría") {
-            GraficoTorta(
-                datos = rebanadas,
-                modifier = Modifier.fillMaxWidth(),
-                tamanoDona = 160.dp
-            )
-        }
-
-        TarjetaGrafico(titulo = "Cuánto en cada una") {
-            GraficoBarras(datos = rebanadas, modifier = Modifier.fillMaxWidth(), moneda = resumen.moneda)
+    when (vista) {
+        VistaConsumos.LISTA -> GraficoBarras(rebanadas, Modifier.fillMaxWidth(), resumen.moneda)
+        VistaConsumos.GRAFICO -> {
+            GraficoTorta(rebanadas, Modifier.fillMaxWidth(), tamanoDona = 220.dp, conLeyenda = false)
+            Spacer(Modifier.height(32.dp))
+            LeyendaConMontos(rebanadas, resumen.moneda)
         }
     }
 }
-
-@Composable
-private fun EncabezadoEstadisticas(onVolver: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(FondoPrincipal)
-            .statusBarsPadding()
-            .padding(horizontal = 4.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onVolver) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = TextoPrimario)
-        }
-        Text(
-            text = "Estadísticas",
-            style = MaterialTheme.typography.headlineMedium,
-            color = TextoPrimario
-        )
-    }
-}
-
-@Composable
-private fun TarjetaGrafico(titulo: String, contenido: @Composable () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(FondoCard)
-            .padding(16.dp)
-    ) {
-        Text(titulo, style = MaterialTheme.typography.bodySmall, color = TextoSecundario)
-        Spacer(Modifier.height(16.dp))
-        contenido()
-    }
-}
-
-@Composable
-private fun EstadoVacio(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            Icons.Filled.PieChart,
-            contentDescription = null,
-            tint = TextoTerciario,
-            modifier = Modifier.size(64.dp)
-        )
-        Spacer(Modifier.height(16.dp))
-        Text("Sin gastos este mes", style = MaterialTheme.typography.bodyLarge, color = TextoPrimario)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "Cargá algún gasto para ver los gráficos",
-            style = MaterialTheme.typography.bodySmall,
-            color = TextoSecundario
-        )
-    }
-}
-
-private fun colorDesdeHex(hex: String): Color = Color(android.graphics.Color.parseColor(hex))

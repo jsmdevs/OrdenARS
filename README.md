@@ -150,7 +150,7 @@ app/src/test/java/com/calvimonti/ordenars/
 - [x] Tests unitarios del parser y los casos de uso
 - [ ] Más patrones de notificación confirmados con casos reales
 - [ ] Registro de ingresos
-- [ ] Tema claro
+- [x] Tema claro
 
 ## 📄 Documentación
 

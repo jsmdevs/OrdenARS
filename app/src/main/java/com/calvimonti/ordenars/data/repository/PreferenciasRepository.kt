@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.calvimonti.ordenars.domain.model.Tema
+import com.calvimonti.ordenars.domain.model.VistaConsumos
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -15,6 +17,8 @@ import kotlinx.coroutines.flow.map
 private val BILLETERAS_DESHABILITADAS = stringSetPreferencesKey("billeteras_deshabilitadas")
 private val ONBOARDING_COMPLETADO = booleanPreferencesKey("onboarding_completado")
 private val NOMBRE_PROPIO = stringPreferencesKey("nombre_propio")
+private val TEMA = stringPreferencesKey("tema")
+private val VISTA_CONSUMOS = stringPreferencesKey("vista_consumos")
 private val ALERTAS_PRESUPUESTO_DISPARADAS = stringSetPreferencesKey("alertas_presupuesto_disparadas")
 
 /**
@@ -53,6 +57,22 @@ class PreferenciasRepository @Inject constructor(
 
     suspend fun setNombrePropio(nombre: String) {
         dataStore.edit { prefs -> prefs[NOMBRE_PROPIO] = nombre }
+    }
+
+    fun tema(): Flow<Tema> = dataStore.data.map { prefs ->
+        Tema.entries.find { it.name == prefs[TEMA] } ?: Tema.SISTEMA
+    }
+
+    suspend fun setTema(tema: Tema) {
+        dataStore.edit { prefs -> prefs[TEMA] = tema.name }
+    }
+
+    fun vistaConsumos(): Flow<VistaConsumos> = dataStore.data.map { prefs ->
+        VistaConsumos.entries.find { it.name == prefs[VISTA_CONSUMOS] } ?: VistaConsumos.LISTA
+    }
+
+    suspend fun setVistaConsumos(vista: VistaConsumos) {
+        dataStore.edit { prefs -> prefs[VISTA_CONSUMOS] = vista.name }
     }
 
     fun onboardingCompletado(): Flow<Boolean> =

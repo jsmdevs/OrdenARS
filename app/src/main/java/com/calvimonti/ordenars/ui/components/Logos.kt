@@ -4,13 +4,16 @@ import android.graphics.BitmapFactory
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,18 +21,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.calvimonti.ordenars.R
 import com.calvimonti.ordenars.domain.model.Categoria
+import com.calvimonti.ordenars.domain.model.Comercio
+import com.calvimonti.ordenars.domain.model.EFECTIVO
 import com.calvimonti.ordenars.domain.model.Gasto
-import com.calvimonti.ordenars.ui.theme.FondoSecundario
+import com.calvimonti.ordenars.domain.model.OTROS_MEDIOS
+import com.calvimonti.ordenars.ui.theme.FondoCard
+import com.calvimonti.ordenars.ui.theme.TextoPrimario
 import com.calvimonti.ordenars.ui.theme.TextoSecundario
 
 // Por nombre, que es lo que guarda cada gasto.
@@ -66,14 +72,25 @@ internal fun logoDeBilletera(nombre: String): Int? = LOGOS_DE_BILLETERAS[nombre]
 /** Siempre al lado del nombre de la billetera, así que no lo repite para TalkBack. */
 @Composable
 fun LogoBilletera(nombre: String, tamano: Dp) {
-    val logo = logoDeBilletera(nombre) ?: return
-    Image(
-        painter = painterResource(logo),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = Modifier.size(tamano).clip(RoundedCornerShape(percent = 25))
-    )
+    val logo = logoDeBilletera(nombre)
+    if (logo != null) {
+        Image(
+            painter = painterResource(logo),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(tamano).clip(RoundedCornerShape(percent = 25))
+        )
+    } else if (nombre in OTROS_MEDIOS) {
+        Icon(
+            imageVector = if (nombre == EFECTIVO) Iconos.Efectivo else Iconos.Tarjeta,
+            contentDescription = null,
+            tint = TextoSecundario,
+            modifier = Modifier.size(tamano)
+        )
+    }
 }
+
+internal fun tieneLogo(nombre: String): Boolean = logoDeBilletera(nombre) != null || nombre in OTROS_MEDIOS
 
 /** El logo del comercio o, si no tiene, el ícono de la categoría. */
 @Composable
@@ -82,6 +99,7 @@ fun IconoDeGasto(logo: ByteArray?, categoria: Categoria?, tamano: Dp = 40.dp) {
         logo?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.asImageBitmap()
     }
     if (imagen != null) {
+        // El logo se guarda preparado para un círculo (ver PrepararLogo).
         Image(
             bitmap = imagen,
             contentDescription = null,
@@ -93,38 +111,59 @@ fun IconoDeGasto(logo: ByteArray?, categoria: Categoria?, tamano: Dp = 40.dp) {
     Box(
         modifier = Modifier
             .size(tamano)
-            .clip(CircleShape)
-            .background(categoria?.color?.let { Color(android.graphics.Color.parseColor(it)) } ?: FondoSecundario),
+            .clip(RoundedCornerShape(percent = 30))
+            .background(FondoCard),
         contentAlignment = Alignment.Center
     ) {
-        Text(categoria?.icono ?: "📦", fontSize = with(LocalDensity.current) { (tamano * 0.45f).toSp() })
+        IconoCategoria(categoria?.icono ?: "📦", tamano = tamano / 2)
     }
 }
 
-/** "🎮 Entretenimiento · AstroPay", con el logo de la billetera. */
+/** La billetera con su logo o, si el gasto no la tiene, el nombre de la categoría. */
 @Composable
-fun CategoriaYBilletera(gasto: Gasto, categoria: Categoria?) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        val conBilletera = gasto.nombreBilletera.isNotBlank()
+fun BilleteraOCategoria(gasto: Gasto) {
+    val billetera = gasto.nombreBilletera
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (tieneLogo(billetera)) LogoBilletera(billetera, 16.dp)
         Text(
-            text = "${categoria?.icono ?: "📦"} ${gasto.categoria}" + if (conBilletera) " · " else "",
+            text = billetera.ifBlank { gasto.categoria },
             style = MaterialTheme.typography.bodySmall,
             color = TextoSecundario,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false)
+            overflow = TextOverflow.Ellipsis
         )
-        if (conBilletera) {
-            if (logoDeBilletera(gasto.nombreBilletera) != null) {
-                LogoBilletera(gasto.nombreBilletera, 16.dp)
-                Spacer(Modifier.width(4.dp))
-            }
+    }
+}
+
+/** Una fila de las listas de gastos, igual en Inicio y en Historial. */
+@Composable
+fun FilaGasto(
+    gasto: Gasto,
+    nombre: String,
+    comercio: Comercio?,
+    categoria: Categoria?,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        IconoDeGasto(logo = comercio?.logo, categoria = categoria)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = gasto.nombreBilletera,
-                style = MaterialTheme.typography.bodySmall,
-                color = TextoSecundario,
-                maxLines = 1
+                nombre,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = TextoPrimario,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
+            BilleteraOCategoria(gasto)
         }
+        MontoText(formatearMonto(gasto.monto, gasto.moneda))
     }
 }

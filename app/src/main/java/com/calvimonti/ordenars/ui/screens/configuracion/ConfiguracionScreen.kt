@@ -1,6 +1,7 @@
 package com.calvimonti.ordenars.ui.screens.configuracion
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -8,73 +9,69 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.calvimonti.ordenars.service.OrdenARSNotificationListener
-import com.calvimonti.ordenars.ui.components.LogoBilletera
-import com.calvimonti.ordenars.ui.components.OrdenARSCard
-import com.calvimonti.ordenars.ui.navigation.OrdenARSBottomBar
+import com.calvimonti.ordenars.domain.model.Tema
+import com.calvimonti.ordenars.ui.components.EncabezadoPantalla
+import com.calvimonti.ordenars.ui.components.Etiqueta
+import com.calvimonti.ordenars.ui.components.Iconos
+import com.calvimonti.ordenars.ui.components.coloresDeCampo
+import com.calvimonti.ordenars.ui.components.coloresDeSwitch
 import com.calvimonti.ordenars.ui.navigation.RutasOrdenARS
 import com.calvimonti.ordenars.ui.theme.Advertencia
 import com.calvimonti.ordenars.ui.theme.Alerta
-import com.calvimonti.ordenars.ui.theme.BorderSutil
 import com.calvimonti.ordenars.ui.theme.FondoPrincipal
 import com.calvimonti.ordenars.ui.theme.Primario
 import com.calvimonti.ordenars.ui.theme.TextoPrimario
@@ -84,13 +81,13 @@ import java.time.LocalDate
 @Composable
 fun ConfiguracionScreen(
     modifier: Modifier = Modifier,
+    onVolver: () -> Unit = {},
     onNavegar: (String) -> Unit = {},
     viewModel: ConfiguracionViewModel = hiltViewModel()
 ) {
     val contexto = LocalContext.current
     val notificacionesHabilitadas by viewModel.notificacionesHabilitadas.collectAsStateWithLifecycle()
-    val cantidadCategorias by viewModel.cantidadCategorias.collectAsStateWithLifecycle()
-    val billeterasDeshabilitadas by viewModel.billeterasDeshabilitadas.collectAsStateWithLifecycle()
+    val tema by viewModel.tema.collectAsStateWithLifecycle()
     val nombrePropio by viewModel.nombrePropio.collectAsStateWithLifecycle()
     val archivoExportado by viewModel.archivoExportado.collectAsStateWithLifecycle()
     val historialLimpiado by viewModel.historialLimpiado.collectAsStateWithLifecycle()
@@ -104,6 +101,7 @@ fun ConfiguracionScreen(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let(viewModel::importarCopia) }
 
+    var mostrarDialogoNombre by rememberSaveable { mutableStateOf(false) }
     var mostrarDialogoImportar by remember { mutableStateOf(false) }
     var mostrarDialogoLimpiar by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -142,62 +140,71 @@ fun ConfiguracionScreen(
     Scaffold(
         modifier = modifier,
         containerColor = FondoPrincipal,
-        bottomBar = { OrdenARSBottomBar(RutasOrdenARS.CONFIGURACION, onNavegar) },
+        topBar = { EncabezadoPantalla("Configuración", onVolver) },
         snackbarHost = { SnackbarHost(snackbarHostState) { Snackbar(it) } }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp)
         ) {
             item {
-                Text("Configuración", style = MaterialTheme.typography.headlineMedium, color = TextoPrimario)
+                TituloSeccion("Tema")
+                Column(modifier = Modifier.selectableGroup()) {
+                    Tema.entries.forEach { opcion ->
+                        FilaTema(opcion.titulo, elegido = opcion == tema, onClick = { viewModel.setTema(opcion) })
+                    }
+                }
             }
 
             item {
-                SeccionNotificaciones(
-                    habilitadas = notificacionesHabilitadas,
+                TituloSeccion("Avisos")
+                FilaDeteccionAutomatica(
+                    habilitada = notificacionesHabilitadas,
                     onAbrirAjustes = {
                         contexto.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                     }
                 )
-            }
-
-            item { SeccionAlertasPresupuesto() }
-
-            nombrePropio?.let { nombre ->
-                item { SeccionTransferencias(nombreGuardado = nombre, onNombreChange = viewModel::setNombrePropio) }
+                FilaAvisosDePresupuesto()
             }
 
             item {
-                SeccionBilleteras(
-                    deshabilitadas = billeterasDeshabilitadas,
-                    onToggle = viewModel::setBilleteraHabilitada
-                )
+                TituloSeccion("Tus datos")
+                FilaNavegable("Tu nombre completo", onClick = { mostrarDialogoNombre = true })
+                FilaNavegable("Billeteras", onClick = { onNavegar(RutasOrdenARS.BILLETERAS) })
+                FilaNavegable("Categorías", onClick = { onNavegar(RutasOrdenARS.CATEGORIAS) })
+                FilaNavegable("Presupuestos", onClick = { onNavegar(RutasOrdenARS.PRESUPUESTO) })
             }
 
             item {
-                SeccionCategorias(
-                    cantidad = cantidadCategorias,
-                    onClick = { onNavegar(RutasOrdenARS.CATEGORIAS) }
+                TituloSeccion("Copia e historial")
+                FilaNavegable(
+                    "Guardar copia de seguridad",
+                    onClick = { lanzadorExportarCopia.launch("ordenars_copia_${LocalDate.now()}.json") },
+                    subtitulo = "Un archivo sin cifrar con todos tus datos: guardalo en un lugar privado"
                 )
-            }
-
-            item {
-                SeccionDatos(
-                    onExportarCopia = { lanzadorExportarCopia.launch("ordenars_copia_${LocalDate.now()}.json") },
-                    onImportarCopia = { mostrarDialogoImportar = true },
-                    onExportarCsv = viewModel::exportarCsv,
-                    onLimpiar = { mostrarDialogoLimpiar = true }
-                )
+                FilaNavegable("Importar copia", onClick = { mostrarDialogoImportar = true })
+                FilaNavegable("Exportar gastos a CSV", onClick = viewModel::exportarCsv)
+                FilaNavegable("Limpiar historial", onClick = { mostrarDialogoLimpiar = true }, color = Alerta)
             }
 
             seccionEjemplos(snackbarHostState)
 
-            item { SeccionAcercaDe() }
+            item { Version() }
         }
+    }
+
+    val nombreGuardado = nombrePropio
+    if (mostrarDialogoNombre && nombreGuardado != null) {
+        DialogoNombre(
+            nombreGuardado = nombreGuardado,
+            onGuardar = {
+                viewModel.setNombrePropio(it)
+                mostrarDialogoNombre = false
+            },
+            onCancelar = { mostrarDialogoNombre = false }
+        )
     }
 
     if (mostrarDialogoImportar) {
@@ -251,71 +258,66 @@ fun ConfiguracionScreen(
 
 @Composable
 internal fun TituloSeccion(texto: String) {
-    Text(
-        text = texto.uppercase(),
-        style = MaterialTheme.typography.bodySmall,
-        color = TextoSecundario,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
+    Etiqueta(texto, Modifier.padding(top = 18.dp, bottom = 2.dp).semantics { heading() })
 }
 
 @Composable
-private fun SeccionNotificaciones(habilitadas: Boolean, onAbrirAjustes: () -> Unit) {
-    Column {
-        TituloSeccion("Notificaciones automáticas")
-        OrdenARSCard(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Notifications, contentDescription = null, tint = Primario)
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Detección automática", style = MaterialTheme.typography.bodyLarge, color = TextoPrimario)
-                        Text(
-                            "Leer notificaciones de billeteras",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextoSecundario
-                        )
-                    }
-                    Switch(
-                        checked = habilitadas,
-                        onCheckedChange = { onAbrirAjustes() },
-                        colors = SwitchDefaults.colors(checkedTrackColor = Primario)
-                    )
-                }
-                if (!habilitadas) {
-                    Spacer(Modifier.height(12.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Advertencia.copy(alpha = 0.15f))
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Filled.WarningAmber, contentDescription = null, tint = Advertencia, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            "La detección automática está desactivada",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Advertencia
-                        )
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.Transparent)
-                        .clickable(onClick = onAbrirAjustes)
-                        .padding(vertical = 10.dp),
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Text("Configurar permiso en Android", style = MaterialTheme.typography.labelMedium, color = Primario)
-                }
-            }
-        }
+private fun FilaTema(titulo: String, elegido: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .selectable(selected = elegido, role = Role.RadioButton, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            titulo,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            color = TextoPrimario,
+            modifier = Modifier.weight(1f)
+        )
+        RadioButton(
+            selected = elegido,
+            onClick = null,
+            colors = RadioButtonDefaults.colors(selectedColor = Primario, unselectedColor = TextoSecundario)
+        )
     }
+}
+
+/** Ninguno de los dos permisos se puede cambiar desde la app: tocar la fila lleva a donde se cambian. */
+@Composable
+private fun FilaDePermiso(titulo: String, descripcion: String, habilitado: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 60.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .toggleable(value = habilitado, role = Role.Switch, onValueChange = { onClick() }),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                titulo,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = TextoPrimario
+            )
+            Text(
+                if (habilitado) descripcion else "Desactivado: tocá para dar el permiso",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (habilitado) TextoSecundario else Advertencia
+            )
+        }
+        Switch(checked = habilitado, onCheckedChange = null, colors = coloresDeSwitch())
+    }
+}
+
+@Composable
+private fun FilaDeteccionAutomatica(habilitada: Boolean, onAbrirAjustes: () -> Unit) {
+    FilaDePermiso("Detección automática", "Lee los avisos de tus billeteras", habilitada, onAbrirAjustes)
 }
 
 // Antes de Android 13 (API 33) las apps podían mostrar notificaciones sin
@@ -330,13 +332,27 @@ private fun tienePermisoNotificaciones(contexto: Context): Boolean {
 }
 
 @Composable
-private fun SeccionAlertasPresupuesto() {
+private fun FilaAvisosDePresupuesto() {
     val contexto = LocalContext.current
+    val actividad = contexto as? Activity
     var habilitado by remember { mutableStateOf(tienePermisoNotificaciones(contexto)) }
+
+    fun abrirAjustes() {
+        contexto.startActivity(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, contexto.packageName)
+        )
+    }
 
     val lanzadorPermiso = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { concedido -> habilitado = concedido }
+    ) { concedido ->
+        habilitado = concedido
+        // Si ya lo rechazó antes, Android ni muestra el pedido: solo queda Ajustes.
+        val puedeVolverAPedir = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && actividad != null &&
+            ActivityCompat.shouldShowRequestPermissionRationale(actividad, Manifest.permission.POST_NOTIFICATIONS)
+        if (!concedido && !puedeVolverAPedir) abrirAjustes()
+    }
 
     // Si el usuario lo activa/desactiva desde Ajustes y vuelve a la app, hay
     // que releer el estado real — mismo patrón que el permiso de arriba.
@@ -344,225 +360,76 @@ private fun SeccionAlertasPresupuesto() {
         habilitado = tienePermisoNotificaciones(contexto)
     }
 
-    Column {
-        TituloSeccion("Alertas de presupuesto")
-        OrdenARSCard(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.NotificationsActive, contentDescription = null, tint = Primario)
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Avisos de presupuesto", style = MaterialTheme.typography.bodyLarge, color = TextoPrimario)
-                        Text(
-                            "Te avisamos por notificación al 80% y al 100% de un presupuesto",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextoSecundario
-                        )
-                    }
-                    Switch(
-                        checked = habilitado,
-                        onCheckedChange = {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                lanzadorPermiso.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                        },
-                        colors = SwitchDefaults.colors(checkedTrackColor = Primario)
-                    )
-                }
-                if (!habilitado) {
-                    Spacer(Modifier.height(12.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.Transparent)
-                            .clickable {
-                                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                                    putExtra(Settings.EXTRA_APP_PACKAGE, contexto.packageName)
-                                }
-                                contexto.startActivity(intent)
-                            }
-                            .padding(vertical = 10.dp),
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Text("Configurar permiso en Android", style = MaterialTheme.typography.labelMedium, color = Primario)
-                    }
-                }
-            }
+    FilaDePermiso("Avisos de presupuesto", "Al 80% y al 100% del límite", habilitado) {
+        if (!habilitado && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            lanzadorPermiso.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            abrirAjustes()
         }
     }
 }
 
 @Composable
-private fun SeccionTransferencias(nombreGuardado: String, onNombreChange: (String) -> Unit) {
-    // Estado propio: si el campo leyera lo guardado, el cursor saltaría al escribir.
-    var nombre by remember { mutableStateOf(nombreGuardado) }
-    Column {
-        TituloSeccion("Transferencias")
-        OrdenARSCard(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                OutlinedTextField(
+private fun DialogoNombre(nombreGuardado: String, onGuardar: (String) -> Unit, onCancelar: () -> Unit) {
+    var nombre by rememberSaveable { mutableStateOf(nombreGuardado) }
+    AlertDialog(
+        onDismissRequest = onCancelar,
+        containerColor = FondoPrincipal,
+        title = { Text("Tu nombre completo") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Como aparece en los avisos de tu banco. Las transferencias a tu nombre no se cuentan como gasto.")
+                TextField(
                     value = nombre,
-                    onValueChange = {
-                        nombre = it
-                        onNombreChange(it)
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Tu nombre completo") },
+                    onValueChange = { nombre = it },
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Tu nombre completo" },
                     singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = TextoPrimario,
-                        unfocusedTextColor = TextoPrimario
-                    )
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Como aparece en los avisos de tu banco. Las transferencias a tu nombre no se cuentan como gasto.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextoSecundario
+                    colors = coloresDeCampo()
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun SeccionBilleteras(deshabilitadas: Set<String>, onToggle: (String, Boolean) -> Unit) {
-    Column {
-        TituloSeccion("Billeteras")
-        OrdenARSCard(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                val entradas = OrdenARSNotificationListener.BILLETERAS_CONOCIDAS.entries.toList()
-                entradas.forEachIndexed { indice, (paquete, nombre) ->
-                    FilaBilletera(
-                        nombre = nombre,
-                        habilitada = paquete !in deshabilitadas,
-                        onToggle = { habilitada -> onToggle(paquete, habilitada) }
-                    )
-                    if (indice != entradas.lastIndex) {
-                        HorizontalDivider(color = BorderSutil, thickness = 1.dp)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FilaBilletera(nombre: String, habilitada: Boolean, onToggle: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        LogoBilletera(nombre, 36.dp)
-        Spacer(Modifier.width(12.dp))
-        Text(nombre, style = MaterialTheme.typography.bodyLarge, color = TextoPrimario, modifier = Modifier.weight(1f))
-        Switch(
-            checked = habilitada,
-            onCheckedChange = onToggle,
-            colors = SwitchDefaults.colors(checkedTrackColor = Primario)
-        )
-    }
-}
-
-@Composable
-private fun SeccionCategorias(cantidad: Int, onClick: () -> Unit) {
-    Column {
-        TituloSeccion("Categorías")
-        OrdenARSCard(modifier = Modifier.fillMaxWidth()) {
-            FilaNavegable(
-                icono = Icons.Filled.Edit,
-                titulo = "Administrar categorías",
-                subtitulo = "$cantidad categorías configuradas",
-                onClick = onClick
-            )
-        }
-    }
-}
-
-@Composable
-private fun SeccionDatos(
-    onExportarCopia: () -> Unit,
-    onImportarCopia: () -> Unit,
-    onExportarCsv: () -> Unit,
-    onLimpiar: () -> Unit
-) {
-    Column {
-        TituloSeccion("Datos")
-        OrdenARSCard(modifier = Modifier.fillMaxWidth()) {
-            Column {
-                FilaNavegable(
-                    icono = Icons.Filled.Save,
-                    titulo = "Guardar copia de seguridad",
-                    subtitulo = "Un archivo con todos tus datos, a la vista. Guardalo en un lugar privado",
-                    onClick = onExportarCopia
-                )
-                HorizontalDivider(color = BorderSutil, thickness = 1.dp)
-                FilaNavegable(
-                    icono = Icons.Filled.Restore,
-                    titulo = "Importar copia",
-                    subtitulo = "Para recuperar tus datos en otro teléfono o al reinstalar",
-                    onClick = onImportarCopia
-                )
-                HorizontalDivider(color = BorderSutil, thickness = 1.dp)
-                FilaNavegable(
-                    icono = Icons.Filled.Download,
-                    titulo = "Exportar gastos a CSV",
-                    subtitulo = "Para abrirlos en Excel",
-                    onClick = onExportarCsv
-                )
-                HorizontalDivider(color = BorderSutil, thickness = 1.dp)
-                FilaNavegable(icono = Icons.Filled.DeleteOutline, titulo = "Limpiar historial", onClick = onLimpiar)
-            }
-        }
-    }
+        },
+        confirmButton = { TextButton(onClick = { onGuardar(nombre.trim()) }) { Text("Guardar") } },
+        dismissButton = { TextButton(onClick = onCancelar) { Text("Cancelar") } }
+    )
 }
 
 @Composable
 internal fun FilaNavegable(
-    icono: ImageVector,
     titulo: String,
+    onClick: () -> Unit,
     subtitulo: String? = null,
-    onClick: () -> Unit
+    color: Color = TextoPrimario
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(icono, contentDescription = null, tint = Primario)
-        Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(titulo, style = MaterialTheme.typography.bodyLarge, color = TextoPrimario)
+            Text(titulo, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = color)
             if (subtitulo != null) {
                 Text(subtitulo, style = MaterialTheme.typography.bodySmall, color = TextoSecundario)
             }
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = TextoSecundario)
+        Icon(Iconos.Siguiente, contentDescription = null, tint = TextoSecundario, modifier = Modifier.size(20.dp))
     }
 }
 
 @Composable
-private fun SeccionAcercaDe() {
+private fun Version() {
     val contexto = LocalContext.current
     val version = remember { contexto.packageManager.getPackageInfo(contexto.packageName, 0).versionName }
-    Column {
-        TituloSeccion("Acerca de")
-        OrdenARSCard(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text("OrdenARS v$version", style = MaterialTheme.typography.bodyLarge, color = TextoSecundario)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "Hecho con Kotlin y Jetpack Compose",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextoSecundario
-                )
-            }
-        }
-    }
+    Text(
+        "OrdenARS v$version",
+        style = MaterialTheme.typography.bodySmall,
+        color = TextoSecundario,
+        modifier = Modifier.padding(top = 24.dp)
+    )
 }

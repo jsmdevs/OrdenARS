@@ -8,6 +8,8 @@ import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
 import com.calvimonti.ordenars.domain.model.Presupuesto
+import com.calvimonti.ordenars.domain.model.Tema
+import com.calvimonti.ordenars.domain.model.VistaConsumos
 import com.calvimonti.ordenars.domain.model.nombreActualDeBilletera
 import java.util.Base64
 import org.json.JSONArray
@@ -65,7 +67,10 @@ fun escribirCopia(copia: CopiaSeguridad): String = JSONObject()
         copia.configuracion?.let { configuracion ->
             put("configuracion", JSONObject()
                 .put("nombrePropio", configuracion.nombrePropio)
-                .put("billeterasDeshabilitadas", JSONArray(configuracion.billeterasDeshabilitadas.toList())))
+                .put("billeterasDeshabilitadas", JSONArray(configuracion.billeterasDeshabilitadas.toList()))
+                // Con null, put() no agrega la clave.
+                .put("tema", configuracion.tema?.name)
+                .put("vistaConsumos", configuracion.vistaConsumos?.name))
         }
     }
     .toString(2)
@@ -98,7 +103,10 @@ fun leerCopia(texto: String): CopiaSeguridad {
             configuracion = raiz.optJSONObject("configuracion")?.let {
                 CopiaSeguridad.Configuracion(
                     nombrePropio = it.getString("nombrePropio"),
-                    billeterasDeshabilitadas = it.getJSONArray("billeterasDeshabilitadas").textos().toSet()
+                    billeterasDeshabilitadas = it.getJSONArray("billeterasDeshabilitadas").textos().toSet(),
+                    // Un valor desconocido no invalida la copia: se conserva lo elegido en este teléfono.
+                    tema = Tema.entries.find { tema -> tema.name == it.optString("tema") },
+                    vistaConsumos = VistaConsumos.entries.find { vista -> vista.name == it.optString("vistaConsumos") }
                 )
             }
         )

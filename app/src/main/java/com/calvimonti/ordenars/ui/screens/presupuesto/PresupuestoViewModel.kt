@@ -1,5 +1,6 @@
 package com.calvimonti.ordenars.ui.screens.presupuesto
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
@@ -12,10 +13,13 @@ import com.calvimonti.ordenars.domain.model.soloEnPesos
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Calendar
 import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -29,7 +33,8 @@ private val NOMBRES_MESES = listOf(
 class PresupuestoViewModel @Inject constructor(
     private val presupuestoRepository: PresupuestoRepository,
     gastoRepository: GastoRepository,
-    categoriaRepository: CategoriaRepository
+    categoriaRepository: CategoriaRepository,
+    savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     private val calendario = Calendar.getInstance()
@@ -41,7 +46,7 @@ class PresupuestoViewModel @Inject constructor(
     val categorias: StateFlow<List<Categoria>> = categoriaRepository.obtenerTodas()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val presupuestosPorCategoria: StateFlow<List<PresupuestoConGasto>> = combine(
+    private val presupuestosDelMes: Flow<List<PresupuestoConGasto>> = combine(
         presupuestoRepository.obtenerPorMes(mes, anio),
         gastoRepository.obtenerPorMes(mes, anio),
         categoriaRepository.obtenerTodas()
@@ -54,7 +59,27 @@ class PresupuestoViewModel @Inject constructor(
                 montoGastado = gastos.soloEnPesos().filter { it.categoria == presupuesto.categoria }.sumOf { it.monto }
             )
         }.sortedByDescending { it.porcentajeUsado }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }
+
+    val presupuestosPorCategoria: StateFlow<List<PresupuestoConGasto>> = presupuestosDelMes
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** La categoría que se tocó en Inicio, con su presupuesto si ya tiene. */
+    private val _categoriaPedida = MutableStateFlow<Pair<String, PresupuestoConGasto?>?>(null)
+    val categoriaPedida: StateFlow<Pair<String, PresupuestoConGasto?>?> = _categoriaPedida.asStateFlow()
+
+    init {
+        // Se saca del estado guardado para que no se vuelva a abrir si Android recrea la pantalla.
+        savedStateHandle.remove<String>("categoria")?.let { nombre ->
+            viewModelScope.launch {
+                _categoriaPedida.value = nombre to presupuestosDelMes.first().find { it.categoria.nombre == nombre }
+            }
+        }
+    }
+
+    fun ackCategoriaPedida() {
+        _categoriaPedida.value = null
+    }
 
     val totalPresupuestado: StateFlow<Double> = presupuestosPorCategoria
         .map { lista -> lista.sumOf { it.montoMaximo } }

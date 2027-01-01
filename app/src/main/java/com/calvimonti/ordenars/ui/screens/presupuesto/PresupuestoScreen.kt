@@ -1,23 +1,18 @@
 package com.calvimonti.ordenars.ui.screens.presupuesto
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,18 +23,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -47,19 +39,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -69,28 +59,28 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.PresupuestoConGasto
-import com.calvimonti.ordenars.ui.components.AvisoPresupuesto
-import com.calvimonti.ordenars.ui.components.GradientButton
+import com.calvimonti.ordenars.ui.components.BotonPrincipal
+import com.calvimonti.ordenars.ui.components.EncabezadoPantalla
+import com.calvimonti.ordenars.ui.components.IconoCategoria
+import com.calvimonti.ordenars.ui.components.Iconos
+import com.calvimonti.ordenars.ui.components.MontoText
+import com.calvimonti.ordenars.ui.components.colorDePresupuesto
 import com.calvimonti.ordenars.ui.components.formatearMonto
-import com.calvimonti.ordenars.ui.navigation.OrdenARSBottomBar
-import com.calvimonti.ordenars.ui.navigation.RutasOrdenARS
-import com.calvimonti.ordenars.ui.theme.Advertencia
+import com.calvimonti.ordenars.ui.components.textoDePresupuesto
 import com.calvimonti.ordenars.ui.theme.Alerta
 import com.calvimonti.ordenars.ui.theme.FondoCard
 import com.calvimonti.ordenars.ui.theme.FondoPrincipal
-import com.calvimonti.ordenars.ui.theme.FondoSecundario
 import com.calvimonti.ordenars.ui.theme.Primario
-import com.calvimonti.ordenars.ui.theme.Secundario
+import com.calvimonti.ordenars.ui.theme.SobrePrimario
 import com.calvimonti.ordenars.ui.theme.TextoPrimario
 import com.calvimonti.ordenars.ui.theme.TextoSecundario
-import com.calvimonti.ordenars.ui.theme.TextoTerciario
-import kotlin.math.roundToInt
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PresupuestoScreen(
     modifier: Modifier = Modifier,
-    onNavegar: (String) -> Unit = {},
+    onVolver: () -> Unit = {},
     viewModel: PresupuestoViewModel = hiltViewModel()
 ) {
     val presupuestos by viewModel.presupuestosPorCategoria.collectAsStateWithLifecycle()
@@ -98,42 +88,52 @@ fun PresupuestoScreen(
     val totalGastado by viewModel.totalGastado.collectAsStateWithLifecycle()
     val categorias by viewModel.categorias.collectAsStateWithLifecycle()
 
+    val categoriaPedida by viewModel.categoriaPedida.collectAsStateWithLifecycle()
+
     var presupuestoEnEdicion by remember { mutableStateOf<PresupuestoConGasto?>(null) }
+    var categoriaNueva by remember { mutableStateOf<String?>(null) }
     var mostrarHoja by remember { mutableStateOf(false) }
+
+    // Se llegó tocando una categoría: abre su presupuesto o, si no tiene, uno nuevo para ella.
+    LaunchedEffect(categoriaPedida) {
+        categoriaPedida?.let { (nombre, existente) ->
+            presupuestoEnEdicion = existente
+            categoriaNueva = nombre
+            mostrarHoja = true
+            viewModel.ackCategoriaPedida()
+        }
+    }
+
+    fun abrirNuevo() {
+        presupuestoEnEdicion = null
+        categoriaNueva = null
+        mostrarHoja = true
+    }
 
     Scaffold(
         modifier = modifier,
         containerColor = FondoPrincipal,
-        bottomBar = { OrdenARSBottomBar(RutasOrdenARS.PRESUPUESTO, onNavegar) }
+        topBar = {
+            EncabezadoPantalla("Presupuestos", onVolver) {
+                IconButton(onClick = ::abrirNuevo) {
+                    Icon(Iconos.Agregar, contentDescription = "Agregar presupuesto", tint = TextoPrimario)
+                }
+            }
+        }
     ) { padding ->
         if (presupuestos.isEmpty()) {
             EstadoVacio(
                 modifier = Modifier.fillMaxSize().padding(padding),
-                onEmpezar = {
-                    presupuestoEnEdicion = null
-                    mostrarHoja = true
-                }
+                onEmpezar = ::abrirNuevo
             )
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp)
             ) {
-                item {
-                    Encabezado(
-                        subtitulo = viewModel.tituloPeriodo,
-                        onAgregar = {
-                            presupuestoEnEdicion = null
-                            mostrarHoja = true
-                        }
-                    )
-                }
-                item {
-                    ResumenGeneral(total = totalPresupuestado, gastado = totalGastado)
-                }
+                item { ResumenGeneral(viewModel.tituloPeriodo, totalPresupuestado, totalGastado) }
                 items(presupuestos, key = { it.categoria.nombre }) { item ->
-                    CardPresupuestoCategoria(
+                    FilaPresupuesto(
                         item = item,
                         onClick = {
                             presupuestoEnEdicion = item
@@ -148,7 +148,8 @@ fun PresupuestoScreen(
     if (mostrarHoja) {
         HojaAgregarPresupuesto(
             categorias = categorias,
-            categoriaInicial = presupuestoEnEdicion?.categoria?.nombre,
+            categoriaInicial = presupuestoEnEdicion?.categoria?.nombre ?: categoriaNueva,
+            esNuevo = presupuestoEnEdicion == null,
             montoInicial = presupuestoEnEdicion?.montoMaximo,
             periodo = viewModel.tituloPeriodo,
             onGuardar = { categoria, monto ->
@@ -171,148 +172,86 @@ fun PresupuestoScreen(
 }
 
 @Composable
-private fun Encabezado(subtitulo: String, onAgregar: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column {
-            Text("Presupuestos", style = MaterialTheme.typography.headlineMedium, color = TextoPrimario)
-            Text(subtitulo, style = MaterialTheme.typography.bodySmall, color = TextoSecundario)
-        }
-        IconButton(
-            onClick = onAgregar,
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(Primario)
-        ) {
-            Icon(Icons.Filled.Add, contentDescription = "Agregar presupuesto", tint = TextoPrimario)
-        }
-    }
-}
-
-@Composable
-private fun ResumenGeneral(total: Double, gastado: Double) {
+private fun ResumenGeneral(periodo: String, total: Double, gastado: Double) {
     val disponible = total - gastado
-    val progreso = if (total > 0) (gastado / total).toFloat().coerceIn(0f, 1f) else 0f
-    val progresoAnimado by animateFloatAsState(targetValue = progreso, label = "progresoGeneral")
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(Brush.linearGradient(listOf(FondoCard, FondoSecundario)))
-            .padding(20.dp)
-    ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            MetricaResumen("Total presupuestado", total, TextoPrimario, Modifier.weight(1f))
-            MetricaResumen("Gastado", gastado, Alerta, Modifier.weight(1f))
-            MetricaResumen(
-                "Disponible",
-                disponible,
-                if (disponible < 0) Alerta else Secundario,
-                Modifier.weight(1f)
-            )
-        }
-        Spacer(Modifier.height(16.dp))
-        LinearProgressIndicator(
-            progress = { progresoAnimado },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp)
-                .clip(RoundedCornerShape(50)),
-            color = if (progreso > 0.8f) Alerta else Secundario,
-            trackColor = FondoSecundario
+    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            if (disponible >= 0) "Te queda en ${periodo.lowercase()}" else "Te pasaste en ${periodo.lowercase()}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextoSecundario
         )
+        MontoText(
+            formatearMonto(abs(disponible)),
+            style = MaterialTheme.typography.displayMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = if (disponible < 0) Alerta else TextoPrimario
+        )
+        Text(
+            "Gastaste ${formatearMonto(gastado)} de ${formatearMonto(total)}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextoSecundario
+        )
+        Spacer(Modifier.height(12.dp))
+        BarraDeUso(if (total > 0) (gastado / total).toFloat() else 0f)
     }
 }
 
 @Composable
-private fun MetricaResumen(etiqueta: String, monto: Double, color: Color, modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
-        Text(etiqueta, style = MaterialTheme.typography.bodySmall, color = TextoSecundario)
-        Spacer(Modifier.height(4.dp))
-        Text(formatearMonto(monto), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = color)
-    }
-}
-
-@Composable
-private fun CardPresupuestoCategoria(item: PresupuestoConGasto, onClick: () -> Unit) {
-    val progreso = item.porcentajeUsado.coerceIn(0f, 1f)
-    val progresoAnimado by animateFloatAsState(targetValue = progreso, label = "progresoCategoria")
-    val colorBarra = when {
-        item.porcentajeUsado > 0.8f -> Alerta
-        item.porcentajeUsado > 0.6f -> Advertencia
-        else -> Secundario
-    }
-
-    val transicionPulso = rememberInfiniteTransition(label = "pulso")
-    val alphaPulso by if (item.porcentajeUsado > 0.8f) {
-        transicionPulso.animateFloat(
-            initialValue = 1f,
-            targetValue = 0.6f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(700, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "alphaPulso"
-        )
-    } else {
-        remember { mutableStateOf(1f) }
-    }
-
-    Column(
-        modifier = Modifier
+private fun BarraDeUso(porcentajeUsado: Float) {
+    val animado by animateFloatAsState(targetValue = porcentajeUsado.coerceIn(0f, 1f), label = "barraDeUso")
+    Box(
+        Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .height(8.dp)
+            .clip(RoundedCornerShape(3.dp))
             .background(FondoCard)
-            .clickable(onClick = onClick)
-            .padding(16.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(colorDesdeHex(item.categoria.color)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(item.categoria.icono, style = MaterialTheme.typography.bodyLarge)
+        Box(
+            Modifier
+                .fillMaxWidth(animado)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(3.dp))
+                .background(colorDePresupuesto(porcentajeUsado))
+        )
+    }
+}
+
+@Composable
+private fun FilaPresupuesto(item: PresupuestoConGasto, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClickLabel = "Editar presupuesto", onClick = onClick)
+            .padding(vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconoCategoria(item.categoria.icono)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = item.categoria.nombre,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = TextoPrimario
+                )
+                Text(
+                    textoDePresupuesto(item.porcentajeUsado),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorDePresupuesto(item.porcentajeUsado, normal = TextoSecundario)
+                )
             }
-            Spacer(Modifier.width(12.dp))
-            Text(
-                text = item.categoria.nombre,
-                style = MaterialTheme.typography.bodyLarge,
-                color = TextoPrimario,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = "${formatearMonto(item.montoGastado)} / ${formatearMonto(item.montoMaximo)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextoSecundario
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                MontoText(formatearMonto(item.montoGastado))
+                MontoText(
+                    "de ${formatearMonto(item.montoMaximo)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Normal,
+                    color = TextoSecundario
+                )
+            }
         }
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            LinearProgressIndicator(
-                progress = { progresoAnimado },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(50))
-                    .alpha(alphaPulso),
-                color = colorBarra,
-                trackColor = FondoSecundario
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = "${(item.porcentajeUsado * 100).roundToInt()}%",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextoSecundario
-            )
-        }
-        AvisoPresupuesto(porcentajeUsado = item.porcentajeUsado)
+        BarraDeUso(item.porcentajeUsado)
     }
 }
 
@@ -326,7 +265,7 @@ private fun EstadoVacio(modifier: Modifier = Modifier, onEmpezar: () -> Unit) {
         Icon(
             Icons.Filled.TrackChanges,
             contentDescription = null,
-            tint = TextoTerciario,
+            tint = TextoSecundario,
             modifier = Modifier.size(64.dp)
         )
         Spacer(Modifier.height(16.dp))
@@ -338,7 +277,7 @@ private fun EstadoVacio(modifier: Modifier = Modifier, onEmpezar: () -> Unit) {
             color = TextoSecundario
         )
         Spacer(Modifier.height(20.dp))
-        GradientButton(texto = "Empezar", onClick = onEmpezar, modifier = Modifier.fillMaxWidth())
+        BotonPrincipal(texto = "Empezar", onClick = onEmpezar, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -347,6 +286,7 @@ private fun EstadoVacio(modifier: Modifier = Modifier, onEmpezar: () -> Unit) {
 private fun HojaAgregarPresupuesto(
     categorias: List<Categoria>,
     categoriaInicial: String?,
+    esNuevo: Boolean,
     montoInicial: Double?,
     periodo: String,
     onGuardar: (categoria: String, monto: Double) -> Unit,
@@ -369,12 +309,12 @@ private fun HojaAgregarPresupuesto(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = estadoHoja,
-        containerColor = FondoCard,
+        containerColor = FondoPrincipal,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
             Text(
-                text = if (categoriaInicial != null) "Editar presupuesto" else "Nuevo presupuesto",
+                text = if (!esNuevo) "Editar presupuesto" else "Nuevo presupuesto",
                 style = MaterialTheme.typography.headlineMedium,
                 color = TextoPrimario
             )
@@ -387,15 +327,15 @@ private fun HojaAgregarPresupuesto(
                     val seleccionada = categoria.nombre == categoriaSeleccionada
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(percent = 50))
-                            .background(if (seleccionada) Primario else FondoSecundario)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (seleccionada) Primario else FondoCard)
                             .clickable { categoriaSeleccionada = categoria.nombre }
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
                     ) {
                         Text(
-                            text = "${categoria.icono} ${categoria.nombre}",
+                            text = categoria.nombre,
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (seleccionada) TextoPrimario else TextoSecundario
+                            color = if (seleccionada) SobrePrimario else TextoPrimario
                         )
                     }
                 }
@@ -408,7 +348,7 @@ private fun HojaAgregarPresupuesto(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(FondoSecundario)
+                    .background(FondoCard)
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -422,7 +362,7 @@ private fun HojaAgregarPresupuesto(
                     cursorBrush = SolidColor(Primario),
                     decorationBox = { campoInterno ->
                         if (monto.isEmpty()) {
-                            Text("0", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextoTerciario)
+                            Text("0", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextoSecundario)
                         }
                         campoInterno()
                     }
@@ -436,7 +376,7 @@ private fun HojaAgregarPresupuesto(
 
             Spacer(Modifier.height(28.dp))
             val montoDouble = monto.toDoubleOrNull() ?: 0.0
-            GradientButton(
+            BotonPrincipal(
                 texto = "Guardar",
                 habilitado = categoriaSeleccionada != null && montoDouble > 0.0,
                 onClick = {
@@ -491,5 +431,3 @@ private fun HojaAgregarPresupuesto(
         )
     }
 }
-
-private fun colorDesdeHex(hex: String): Color = Color(android.graphics.Color.parseColor(hex))

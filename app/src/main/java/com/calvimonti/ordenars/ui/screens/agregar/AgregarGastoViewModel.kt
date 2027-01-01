@@ -5,12 +5,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.calvimonti.ordenars.data.repository.CategoriaRecordadaRepository
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
+import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Gasto
+import com.calvimonti.ordenars.domain.model.MediosDePago
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
+import com.calvimonti.ordenars.domain.model.mediosDePago
 import com.calvimonti.ordenars.domain.usecase.RegistrarGastoUseCase
 import com.calvimonti.ordenars.domain.usecase.VerificarAlertaPresupuestoUseCase
+import com.calvimonti.ordenars.service.OrdenARSNotificationListener.Companion.BILLETERAS_CONOCIDAS
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,12 +22,14 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @HiltViewModel
 class AgregarGastoViewModel @Inject constructor(
     categoriaRepository: CategoriaRepository,
+    gastoRepository: GastoRepository,
     private val registrarGastoUseCase: RegistrarGastoUseCase,
     private val verificarAlertaPresupuestoUseCase: VerificarAlertaPresupuestoUseCase,
     private val categoriaRecordadaRepository: CategoriaRecordadaRepository,
@@ -48,6 +54,14 @@ class AgregarGastoViewModel @Inject constructor(
     private val _descripcion =
         MutableStateFlow(savedStateHandle.get<String>("descripcion").orEmpty())
     val descripcion: StateFlow<String> = _descripcion.asStateFlow()
+
+    /** Vacío si no lo eligió: es opcional. Se guarda donde los gastos automáticos guardan su billetera. */
+    private val _medioDePago = MutableStateFlow("")
+    val medioDePago: StateFlow<String> = _medioDePago.asStateFlow()
+
+    val mediosDePago: StateFlow<MediosDePago> = gastoRepository.obtenerTodos()
+        .map { gastos -> mediosDePago(gastos, BILLETERAS_CONOCIDAS.values) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MediosDePago())
 
     private val _fecha = MutableStateFlow(System.currentTimeMillis())
     val fecha: StateFlow<Long> = _fecha.asStateFlow()
@@ -78,6 +92,10 @@ class AgregarGastoViewModel @Inject constructor(
         _descripcion.value = nuevo.take(100)
     }
 
+    fun onMedioDePagoChange(nuevo: String) {
+        _medioDePago.value = nuevo
+    }
+
     fun onFechaChange(millis: Long) {
         _fecha.value = millis
     }
@@ -94,6 +112,7 @@ class AgregarGastoViewModel @Inject constructor(
                     categoria = categoria,
                     fecha = _fecha.value,
                     origen = OrigenGasto.MANUAL,
+                    nombreBilletera = _medioDePago.value,
                     moneda = _moneda.value
                 )
             )

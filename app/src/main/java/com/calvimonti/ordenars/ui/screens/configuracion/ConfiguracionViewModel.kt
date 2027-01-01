@@ -7,10 +7,10 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.calvimonti.ordenars.data.copia.escribirCsv
-import com.calvimonti.ordenars.data.repository.CategoriaRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PreferenciasRepository
 import com.calvimonti.ordenars.domain.model.ArchivoInvalidoException
+import com.calvimonti.ordenars.domain.model.Tema
 import com.calvimonti.ordenars.domain.usecase.CopiaSeguridadUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -34,7 +33,6 @@ import kotlinx.coroutines.withContext
 class ConfiguracionViewModel @Inject constructor(
     @ApplicationContext private val contexto: Context,
     private val gastoRepository: GastoRepository,
-    categoriaRepository: CategoriaRepository,
     private val preferenciasRepository: PreferenciasRepository,
     private val copiaSeguridadUseCase: CopiaSeguridadUseCase
 ) : ViewModel() {
@@ -42,15 +40,15 @@ class ConfiguracionViewModel @Inject constructor(
     private val _notificacionesHabilitadas = MutableStateFlow(hayPermisoDeNotificaciones())
     val notificacionesHabilitadas: StateFlow<Boolean> = _notificacionesHabilitadas.asStateFlow()
 
-    val cantidadCategorias: StateFlow<Int> = categoriaRepository.obtenerTodas()
-        .map { it.size }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
-
     val billeterasDeshabilitadas: StateFlow<Set<String>> = preferenciasRepository.billeterasDeshabilitadas()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     /** null hasta que se lee, para no mostrar el campo vacío por un instante. */
     val nombrePropio: StateFlow<String?> = preferenciasRepository.nombrePropio()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** null hasta que se lee, para no marcar por un instante una opción que no es. */
+    val tema: StateFlow<Tema?> = preferenciasRepository.tema()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _archivoExportado = MutableStateFlow<Uri?>(null)
@@ -74,6 +72,10 @@ class ConfiguracionViewModel @Inject constructor(
         viewModelScope.launch {
             preferenciasRepository.setBilleteraHabilitada(paqueteBilletera, habilitada)
         }
+    }
+
+    fun setTema(tema: Tema) {
+        viewModelScope.launch { preferenciasRepository.setTema(tema) }
     }
 
     fun setNombrePropio(nombre: String) {

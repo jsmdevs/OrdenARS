@@ -8,12 +8,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,7 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.calvimonti.ordenars.domain.model.Moneda
-import com.calvimonti.ordenars.ui.theme.FondoSecundario
+import com.calvimonti.ordenars.ui.theme.FondoCard
 import com.calvimonti.ordenars.ui.theme.TextoPrimario
 import com.calvimonti.ordenars.ui.theme.TextoSecundario
 import kotlin.math.roundToInt
@@ -57,6 +61,7 @@ data class RebanadaGrafico(
  *
  * Si se pasa [maxRebanadas], las porciones que sobran se juntan en una sola
  * llamada "Otras" — sirve para lugares con poco espacio, como el Dashboard.
+ * Sin [conLeyenda] queda la dona sola, centrada.
  */
 @Composable
 fun GraficoTorta(
@@ -64,9 +69,10 @@ fun GraficoTorta(
     modifier: Modifier = Modifier,
     tamanoDona: Dp = 150.dp,
     maxRebanadas: Int? = null,
-    colorOtras: Color = TextoSecundario
+    colorOtras: Color = TextoSecundario,
+    conLeyenda: Boolean = true
 ) {
-    val datosMostrados = remember(datos, maxRebanadas) {
+    val datosMostrados = remember(datos, maxRebanadas, colorOtras) {
         if (maxRebanadas == null || datos.size <= maxRebanadas) {
             datos
         } else {
@@ -87,7 +93,7 @@ fun GraficoTorta(
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(20.dp)
+        horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)
     ) {
         Canvas(modifier = Modifier.size(tamanoDona)) {
             val grosor = size.minDimension * 0.18f
@@ -99,7 +105,7 @@ fun GraficoTorta(
             var anguloInicio = -90f
             datosMostrados.forEach { rebanada ->
                 val barrido = (rebanada.valor / total).toFloat() * 360f
-                val separacion = if (barrido > 6f) 2f else 0f
+                val separacion = if (datosMostrados.size > 1 && barrido > 6f) 2f else 0f
                 drawArc(
                     color = rebanada.color,
                     startAngle = anguloInicio,
@@ -113,7 +119,7 @@ fun GraficoTorta(
             }
         }
 
-        Column(
+        if (conLeyenda) Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -123,7 +129,7 @@ fun GraficoTorta(
                     Box(
                         modifier = Modifier
                             .size(10.dp)
-                            .clip(CircleShape)
+                            .clip(RoundedCornerShape(3.dp))
                             .background(rebanada.color)
                     )
                     Spacer(Modifier.width(8.dp))
@@ -145,10 +151,26 @@ fun GraficoTorta(
     }
 }
 
+/** Las porciones una al lado de la otra, en una sola barra fina. */
+@Composable
+fun BarraApilada(datos: List<RebanadaGrafico>, modifier: Modifier = Modifier) {
+    Row(modifier = modifier.fillMaxWidth().height(10.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        // weight() no acepta cero.
+        datos.filter { it.valor > 0 }.forEach { rebanada ->
+            Box(
+                Modifier
+                    .weight(rebanada.valor.toFloat())
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(rebanada.color)
+            )
+        }
+    }
+}
+
 /**
- * Gráfico de barras horizontales de [datos] según su [RebanadaGrafico.valor].
- * La barra más larga es la del valor máximo; el resto se escala contra ese.
- * Las barras entran animadas la primera vez.
+ * Barras horizontales: la más larga es la del valor máximo y el resto se escala
+ * contra esa. Entran animadas la primera vez.
  */
 @Composable
 fun GraficoBarras(
@@ -157,6 +179,7 @@ fun GraficoBarras(
     moneda: Moneda = Moneda.ARS
 ) {
     val maximo = datos.maxOfOrNull { it.valor } ?: 0.0
+    val total = datos.sumOf { it.valor }
     if (datos.isEmpty() || maximo <= 0.0) return
 
     val progreso = remember { Animatable(0f) }
@@ -165,40 +188,27 @@ fun GraficoBarras(
         progreso.animateTo(1f, tween(700))
     }
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(28.dp)) {
         datos.forEach { rebanada ->
             val fraccion = (rebanada.valor / maximo).toFloat().coerceIn(0f, 1f)
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "${rebanada.icono} ${rebanada.etiqueta}".trim(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextoPrimario
-                    )
-                    Text(
-                        text = formatearMonto(rebanada.valor, moneda),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = TextoPrimario
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconoCategoria(rebanada.icono)
+                    Spacer(Modifier.width(12.dp))
+                    FilaDeMonto(rebanada, total, moneda)
                 }
-                Spacer(Modifier.height(6.dp))
                 Box(
-                    modifier = Modifier
+                    Modifier
                         .fillMaxWidth()
-                        .height(10.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(FondoSecundario)
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(FondoCard)
                 ) {
                     Box(
-                        modifier = Modifier
+                        Modifier
                             .fillMaxWidth(fraccion * progreso.value)
-                            .height(10.dp)
-                            .clip(RoundedCornerShape(50))
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(3.dp))
                             .background(rebanada.color)
                     )
                 }
@@ -206,3 +216,46 @@ fun GraficoBarras(
         }
     }
 }
+
+/** La referencia de un gráfico, con el monto de cada porción. */
+@Composable
+fun LeyendaConMontos(datos: List<RebanadaGrafico>, moneda: Moneda, modifier: Modifier = Modifier) {
+    val total = datos.sumOf { it.valor }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        datos.forEach { rebanada ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MarcaDeColor(rebanada.color)
+                Spacer(Modifier.width(12.dp))
+                FilaDeMonto(rebanada, total, moneda)
+            }
+        }
+    }
+}
+
+@Composable
+fun MarcaDeColor(color: Color, modifier: Modifier = Modifier) {
+    Box(modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(color))
+}
+
+@Composable
+private fun RowScope.FilaDeMonto(rebanada: RebanadaGrafico, total: Double, moneda: Moneda) {
+    Text(
+        text = rebanada.etiqueta,
+        style = MaterialTheme.typography.bodyLarge,
+        fontWeight = FontWeight.Medium,
+        color = TextoPrimario,
+        modifier = Modifier.weight(1f)
+    )
+    MontoText(
+        porcentajeDe(rebanada.valor, total),
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = FontWeight.Normal,
+        color = TextoSecundario
+    )
+    MontoText(
+        formatearMonto(rebanada.valor, moneda),
+        modifier = Modifier.widthIn(min = 92.dp).padding(start = 12.dp).wrapContentWidth(Alignment.End)
+    )
+}
+
+private fun porcentajeDe(valor: Double, total: Double): String = "${(valor / total * 100).roundToInt()}%"

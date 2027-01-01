@@ -16,6 +16,8 @@ import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
 import com.calvimonti.ordenars.domain.model.Presupuesto
 import com.calvimonti.ordenars.domain.model.SIN_COMERCIO
+import com.calvimonti.ordenars.domain.model.Tema
+import com.calvimonti.ordenars.domain.model.VistaConsumos
 import com.calvimonti.ordenars.domain.usecase.CopiaSeguridadUseCase.Resultado
 import com.calvimonti.ordenars.fakes.FakeCategoriaDao
 import com.calvimonti.ordenars.fakes.FakeCategoriaRecordadaDao
@@ -67,6 +69,8 @@ class CopiaSeguridadUseCaseTest {
         comercios.guardar(Comercio("ana perez", "Ana"))
         preferencias.setNombrePropio("Martín Gómez")
         preferencias.setBilleteraHabilitada("com.brubank", false)
+        preferencias.setTema(Tema.OSCURO)
+        preferencias.setVistaConsumos(VistaConsumos.GRAFICO)
     }
 
     @Test
@@ -86,6 +90,19 @@ class CopiaSeguridadUseCaseTest {
         assertEquals("Ana" to null, comercios.getValue("ana perez").let { it.nombre to it.logo })
         assertEquals("Martín Gómez", nuevo.preferencias.nombrePropio().first())
         assertEquals(setOf("com.brubank"), nuevo.preferencias.billeterasDeshabilitadas().first())
+        assertEquals(Tema.OSCURO, nuevo.preferencias.tema().first())
+        assertEquals(VistaConsumos.GRAFICO, nuevo.preferencias.vistaConsumos().first())
+    }
+
+    @Test
+    fun `una copia de antes de los temas no cambia el que esta elegido`() = runTest {
+        val copia = telefonoConDatos().copia.exportar()
+            .replace(Regex("\"(tema|vistaConsumos)\": \"[A-Z]+\",?\\s*"), "").replace(Regex(",(\\s*\\})"), "$1")
+        assertTrue(copia, "OSCURO" !in copia && "GRAFICO" !in copia)
+        val telefono = Telefono().apply { preferencias.setTema(Tema.CLARO) }
+        telefono.copia.importar(copia)
+        assertEquals(Tema.CLARO, telefono.preferencias.tema().first())
+        assertEquals(VistaConsumos.LISTA, telefono.preferencias.vistaConsumos().first())
     }
 
     @Test
