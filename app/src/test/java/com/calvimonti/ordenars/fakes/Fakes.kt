@@ -93,6 +93,8 @@ class FakePresupuestoDao : PresupuestoDao {
     override fun obtenerPorMes(mes: Int, anio: Int): Flow<List<PresupuestoEntity>> =
         tabla.map { presupuestos -> presupuestos.filter { it.mes == mes && it.anio == anio } }
 
+    override suspend fun obtenerTodos(): List<PresupuestoEntity> = tabla.value
+
     override suspend fun eliminar(categoria: String, mes: Int, anio: Int) {
         tabla.value = tabla.value.filterNot { it.categoria == categoria && it.mes == mes && it.anio == anio }
     }
@@ -108,6 +110,8 @@ class FakeCategoriaRecordadaDao : CategoriaRecordadaDao {
     override suspend fun guardar(recordada: CategoriaRecordadaEntity) {
         tabla[recordada.clave] = recordada.categoria
     }
+
+    override suspend fun obtenerTodas() = tabla.map { (clave, categoria) -> CategoriaRecordadaEntity(clave, categoria) }
 
     override suspend fun obtener(clave: String): String? = tabla[clave]
 

@@ -5,7 +5,7 @@ import com.calvimonti.ordenars.data.repository.CategoriaRepository
 import com.calvimonti.ordenars.domain.model.Categoria
 import javax.inject.Inject
 
-private val TRANSFERENCIAS = Categoria("Transferencias", "💸", "#BA68C8", emptyList())
+val CATEGORIA_TRANSFERENCIAS = Categoria("Transferencias", "💸", "#BA68C8", emptyList())
 
 /**
  * La categoría que el usuario eligió antes para ese destinatario o, si no eligió
@@ -18,7 +18,7 @@ class CategorizarTransferenciaUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(destinatario: String): String {
         categoriaRecordadaRepository.obtener(destinatario)?.let { return it }
-        categoriaRepository.crearSiFalta(TRANSFERENCIAS)
-        return TRANSFERENCIAS.nombre
+        categoriaRepository.crearSiFalta(CATEGORIA_TRANSFERENCIAS)
+        return CATEGORIA_TRANSFERENCIAS.nombre
     }
 }

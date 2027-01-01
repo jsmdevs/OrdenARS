@@ -15,6 +15,9 @@ interface CategoriaRecordadaDao {
     @Query("SELECT categoria FROM categorias_recordadas WHERE clave = :clave")
     suspend fun obtener(clave: String): String?
 
+    @Query("SELECT * FROM categorias_recordadas")
+    suspend fun obtenerTodas(): List<CategoriaRecordadaEntity>
+
     @Query("DELETE FROM categorias_recordadas WHERE categoria = :categoria")
     suspend fun eliminarPorCategoria(categoria: String)
 }

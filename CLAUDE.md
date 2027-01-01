@@ -27,7 +27,8 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
   que el usuario elige para un comercio o destinatario se recuerda y gana sobre las palabras clave.
 - `domain/model/NombrePersona.kt`: reconoce transferencias al propio usuario. Su nombre se carga en Configuración:
   no ponerlo en el código, los tests ni el PR.
-- `ui/screens/configuracion/ConfiguracionViewModel.kt`: exportación a CSV.
+- `domain/usecase/CopiaSeguridadUseCase.kt`, `data/copia/`: copia de seguridad en JSON (exportar e importar) y CSV.
+  Todo dato nuevo que el usuario cargue tiene que entrar en la copia.
 - Más detalle en `docs/ARQUITECTURA.md`.
 
 ## Reglas del proyecto

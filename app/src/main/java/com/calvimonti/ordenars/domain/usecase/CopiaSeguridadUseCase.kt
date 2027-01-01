@@ -1,0 +1,95 @@
+package com.calvimonti.ordenars.domain.usecase
+
+import com.calvimonti.ordenars.data.Transaccion
+import com.calvimonti.ordenars.data.copia.escribirCopia
+import com.calvimonti.ordenars.data.copia.esCsvDeGastos
+import com.calvimonti.ordenars.data.copia.leerCopia
+import com.calvimonti.ordenars.data.copia.leerCsv
+import com.calvimonti.ordenars.data.copia.sinComasNiSaltos
+import com.calvimonti.ordenars.data.repository.CategoriaRecordadaRepository
+import com.calvimonti.ordenars.data.repository.CategoriaRepository
+import com.calvimonti.ordenars.data.repository.GastoRepository
+import com.calvimonti.ordenars.data.repository.PreferenciasRepository
+import com.calvimonti.ordenars.data.repository.PresupuestoRepository
+import com.calvimonti.ordenars.domain.model.Categoria
+import com.calvimonti.ordenars.domain.model.CopiaSeguridad
+import com.calvimonti.ordenars.domain.model.Gasto
+import javax.inject.Inject
+import kotlinx.coroutines.flow.first
+
+class CopiaSeguridadUseCase @Inject constructor(
+    private val gastoRepository: GastoRepository,
+    private val categoriaRepository: CategoriaRepository,
+    private val presupuestoRepository: PresupuestoRepository,
+    private val categoriaRecordadaRepository: CategoriaRecordadaRepository,
+    private val preferenciasRepository: PreferenciasRepository,
+    private val transaccion: Transaccion
+) {
+    data class Resultado(val importados: Int, val repetidos: Int)
+
+    suspend fun exportar(): String = escribirCopia(
+        CopiaSeguridad(
+            gastos = gastoRepository.obtenerTodos().first(),
+            categorias = categoriaRepository.obtenerTodas().first(),
+            presupuestos = presupuestoRepository.obtenerTodos(),
+            categoriasRecordadas = categoriaRecordadaRepository.obtenerTodas(),
+            configuracion = CopiaSeguridad.Configuracion(
+                nombrePropio = preferenciasRepository.nombrePropio().first(),
+                billeterasDeshabilitadas = preferenciasRepository.billeterasDeshabilitadas().first()
+            )
+        )
+    )
+
+    /**
+     * Acepta una copia o un CSV de gastos. Suma los gastos que faltan y no toca
+     * los que ya están; categorías, presupuestos y configuración del archivo
+     * reemplazan a los actuales del mismo nombre.
+     */
+    suspend fun importar(contenido: String): Resultado {
+        val texto = contenido.removePrefix("\uFEFF")
+        val copia = if (esCsvDeGastos(texto)) CopiaSeguridad(leerCsv(texto)) else leerCopia(texto)
+
+        var nuevos = emptyList<Gasto>()
+        transaccion.ejecutar {
+            copia.categorias.forEach { categoriaRepository.guardar(it) }
+            // Un gasto sin su categoría no aparecería en las estadísticas.
+            copia.gastos.map { it.categoria }.distinct().forEach { nombre ->
+                categoriaRepository.crearSiFalta(
+                    if (nombre == CATEGORIA_TRANSFERENCIAS.nombre) CATEGORIA_TRANSFERENCIAS
+                    else Categoria(nombre, "📦", "#9E9E9E", emptyList())
+                )
+            }
+            copia.presupuestos.forEach { presupuestoRepository.guardar(it) }
+            copia.categoriasRecordadas.forEach { (clave, categoria) ->
+                categoriaRecordadaRepository.recordar(clave, categoria)
+            }
+            nuevos = gastosQueFaltan(copia.gastos, gastoRepository.obtenerTodos().first())
+            nuevos.forEach { gastoRepository.insertar(it) }
+        }
+        copia.configuracion?.let {
+            preferenciasRepository.setNombrePropio(it.nombrePropio)
+            preferenciasRepository.setBilleterasDeshabilitadas(it.billeterasDeshabilitadas)
+        }
+        return Resultado(importados = nuevos.size, repetidos = copia.gastos.size - nuevos.size)
+    }
+}
+
+/**
+ * Compara por minuto y sin comas, que es lo que conserva el CSV, así un mismo
+ * gasto se reconoce venga del archivo que venga. Cuenta repeticiones: dos viajes
+ * iguales en el mismo minuto son dos gastos. La categoría no cuenta porque el
+ * usuario pudo haberla cambiado después de exportar.
+ */
+private fun gastosQueFaltan(delArchivo: List<Gasto>, guardados: List<Gasto>): List<Gasto> {
+    val pendientes = guardados.groupingBy { it.huella() }.eachCount().toMutableMap()
+    return delArchivo.filter { gasto ->
+        val huella = gasto.huella()
+        val quedan = pendientes[huella] ?: 0
+        if (quedan > 0) pendientes[huella] = quedan - 1
+        quedan == 0
+    }
+}
+
+private fun Gasto.huella(): List<Any> = listOf(
+    Math.floorDiv(fecha, 60_000L), monto, moneda, descripcion.sinComasNiSaltos(), origen, nombreBilletera
+)

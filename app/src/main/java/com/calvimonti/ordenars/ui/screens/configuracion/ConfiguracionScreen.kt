@@ -33,6 +33,8 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -79,6 +81,7 @@ import com.calvimonti.ordenars.ui.theme.FondoPrincipal
 import com.calvimonti.ordenars.ui.theme.Primario
 import com.calvimonti.ordenars.ui.theme.TextoPrimario
 import com.calvimonti.ordenars.ui.theme.TextoSecundario
+import java.time.LocalDate
 
 private val COLOR_POR_BILLETERA = mapOf(
     "Personal Pay" to Primario,
@@ -103,6 +106,16 @@ fun ConfiguracionScreen(
     val archivoExportado by viewModel.archivoExportado.collectAsStateWithLifecycle()
     val historialLimpiado by viewModel.historialLimpiado.collectAsStateWithLifecycle()
 
+    val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
+
+    val lanzadorExportarCopia = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri -> uri?.let(viewModel::exportarCopia) }
+    val lanzadorImportarCopia = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let(viewModel::importarCopia) }
+
+    var mostrarDialogoImportar by remember { mutableStateOf(false) }
     var mostrarDialogoLimpiar by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -121,6 +134,13 @@ fun ConfiguracionScreen(
         }
         contexto.startActivity(Intent.createChooser(intent, "Exportar gastos"))
         viewModel.limpiarArchivoExportado()
+    }
+
+    LaunchedEffect(mensaje) {
+        mensaje?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.ackMensaje()
+        }
     }
 
     LaunchedEffect(historialLimpiado) {
@@ -178,13 +198,42 @@ fun ConfiguracionScreen(
 
             item {
                 SeccionDatos(
-                    onExportar = viewModel::exportarCsv,
+                    onExportarCopia = { lanzadorExportarCopia.launch("ordenars_copia_${LocalDate.now()}.json") },
+                    onImportarCopia = { mostrarDialogoImportar = true },
+                    onExportarCsv = viewModel::exportarCsv,
                     onLimpiar = { mostrarDialogoLimpiar = true }
                 )
             }
 
             item { SeccionAcercaDe() }
         }
+    }
+
+    if (mostrarDialogoImportar) {
+        AlertDialog(
+            onDismissRequest = { mostrarDialogoImportar = false },
+            title = { Text("Importar copia") },
+            text = {
+                Text(
+                    "Elegí una copia de seguridad o un CSV exportado desde OrdenARS. Se suman los gastos que falten, " +
+                        "sin duplicar. Si es una copia, sus categorías, presupuestos y configuración reemplazan a los actuales."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    mostrarDialogoImportar = false
+                    // Sin filtrar por tipo: cada app de archivos etiqueta distinto los JSON y CSV.
+                    lanzadorImportarCopia.launch(arrayOf("*/*"))
+                }) {
+                    Text("Elegir archivo")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarDialogoImportar = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 
     if (mostrarDialogoLimpiar) {
@@ -455,12 +504,36 @@ private fun SeccionCategorias(cantidad: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SeccionDatos(onExportar: () -> Unit, onLimpiar: () -> Unit) {
+private fun SeccionDatos(
+    onExportarCopia: () -> Unit,
+    onImportarCopia: () -> Unit,
+    onExportarCsv: () -> Unit,
+    onLimpiar: () -> Unit
+) {
     Column {
         TituloSeccion("Datos")
         OrdenARSCard(modifier = Modifier.fillMaxWidth()) {
             Column {
-                FilaNavegable(icono = Icons.Filled.Download, titulo = "Exportar datos", onClick = onExportar)
+                FilaNavegable(
+                    icono = Icons.Filled.Save,
+                    titulo = "Guardar copia de seguridad",
+                    subtitulo = "Un archivo con todos tus datos, a la vista. Guardalo en un lugar privado",
+                    onClick = onExportarCopia
+                )
+                HorizontalDivider(color = BorderSutil, thickness = 1.dp)
+                FilaNavegable(
+                    icono = Icons.Filled.Restore,
+                    titulo = "Importar copia",
+                    subtitulo = "Para recuperar tus datos en otro teléfono o al reinstalar",
+                    onClick = onImportarCopia
+                )
+                HorizontalDivider(color = BorderSutil, thickness = 1.dp)
+                FilaNavegable(
+                    icono = Icons.Filled.Download,
+                    titulo = "Exportar gastos a CSV",
+                    subtitulo = "Para abrirlos en Excel",
+                    onClick = onExportarCsv
+                )
                 HorizontalDivider(color = BorderSutil, thickness = 1.dp)
                 FilaNavegable(icono = Icons.Filled.DeleteOutline, titulo = "Limpiar historial", onClick = onLimpiar)
             }
@@ -496,11 +569,13 @@ private fun FilaNavegable(
 
 @Composable
 private fun SeccionAcercaDe() {
+    val contexto = LocalContext.current
+    val version = remember { contexto.packageManager.getPackageInfo(contexto.packageName, 0).versionName }
     Column {
         TituloSeccion("Acerca de")
         OrdenARSCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("OrdenARS v1.0.0", style = MaterialTheme.typography.bodyLarge, color = TextoSecundario)
+                Text("OrdenARS v$version", style = MaterialTheme.typography.bodyLarge, color = TextoSecundario)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "Hecho con Kotlin y Jetpack Compose",

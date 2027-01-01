@@ -15,5 +15,7 @@ class CategoriaRecordadaRepository @Inject constructor(
 
     suspend fun obtener(descripcion: String): String? = dao.obtener(claveDeConsumo(descripcion))
 
+    suspend fun obtenerTodas(): Map<String, String> = dao.obtenerTodas().associate { it.clave to it.categoria }
+
     suspend fun eliminarPorCategoria(categoria: String) = dao.eliminarPorCategoria(categoria)
 }

@@ -155,6 +155,7 @@ pendientes · ⬜ no implementado.
 | ID | Requerimiento | Estado |
 |---|---|---|
 | RF-48 | El usuario puede exportar todo el historial de gastos a un archivo CSV. | ✅ |
+| RF-48b | El usuario puede guardar una copia de seguridad completa en un archivo e importarla (o un CSV exportado) sin duplicar gastos. | ✅ |
 | RF-49 | El usuario puede borrar todo el historial de gastos. | ✅ |
 | RF-50 | Todas las preferencias (toggles de billeteras, permisos, flag de onboarding) persisten entre sesiones. | ✅ |
 | RF-51 | Todos los datos (gastos, categorías, presupuestos) persisten localmente entre sesiones. | ✅ |

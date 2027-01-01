@@ -1,0 +1,16 @@
+package com.calvimonti.ordenars.domain.model
+
+/** Todo lo que hace falta para seguir en otro teléfono como estaba en este. */
+data class CopiaSeguridad(
+    val gastos: List<Gasto>,
+    val categorias: List<Categoria> = emptyList(),
+    val presupuestos: List<Presupuesto> = emptyList(),
+    val categoriasRecordadas: Map<String, String> = emptyMap(),
+    /** null si el archivo no trae configuración (un CSV): no hay que tocar la actual. */
+    val configuracion: Configuracion? = null
+) {
+    data class Configuracion(val nombrePropio: String, val billeterasDeshabilitadas: Set<String>)
+}
+
+/** El archivo elegido no es una copia utilizable. El mensaje es para mostrar. */
+class ArchivoInvalidoException(mensaje: String) : Exception(mensaje)

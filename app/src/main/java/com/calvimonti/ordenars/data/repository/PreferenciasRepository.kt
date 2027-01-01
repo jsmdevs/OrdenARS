@@ -44,6 +44,10 @@ class PreferenciasRepository @Inject constructor(
         }
     }
 
+    suspend fun setBilleterasDeshabilitadas(paquetes: Set<String>) {
+        dataStore.edit { prefs -> prefs[BILLETERAS_DESHABILITADAS] = paquetes }
+    }
+
     /** Nombre del usuario, para no contar como gasto lo que se transfiere a sí mismo. */
     fun nombrePropio(): Flow<String> = dataStore.data.map { prefs -> prefs[NOMBRE_PROPIO].orEmpty() }
 

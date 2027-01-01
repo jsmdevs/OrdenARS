@@ -36,7 +36,7 @@ App Android que detecta automáticamente los gastos a partir de las notificacion
 - **🎯 Presupuestos mensuales** — límites por categoría con barra de progreso y alertas al 80 % y al 100 %, in-app y como notificación push.
 - **📊 Estadísticas** — gráficos de torta y barras dibujados a mano con `Canvas`.
 - **🔍 Historial** — búsqueda, filtros por período y categoría, swipe para borrar y detalle con el texto original de la notificación.
-- **📤 Exportación a CSV** — llevate tus datos cuando quieras.
+- **📤 Copia de seguridad y CSV** — guardá todo en un archivo y recuperalo en otro teléfono, o exportá los gastos a CSV.
 - **🔒 Privacidad total** — sin internet, sin login, sin backend. Tus datos financieros nunca salen del teléfono.
 
 ## ⚙️ Cómo funciona

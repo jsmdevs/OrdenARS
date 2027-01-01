@@ -38,6 +38,12 @@ class CategoriaRepository @Inject constructor(
         categoriaDao.insertarTodas(listOf(categoria.aEntidad())) // ignora las que ya existen
     }
 
+    /** Crea la categoría o reemplaza la que tenga el mismo nombre. */
+    suspend fun guardar(categoria: Categoria) {
+        crearSiFalta(categoria)
+        actualizar(categoria)
+    }
+
     suspend fun actualizar(categoria: Categoria) {
         categoriaDao.actualizar(categoria.aEntidad())
     }
