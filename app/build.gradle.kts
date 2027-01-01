@@ -20,8 +20,23 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // La clave nunca está en el repo: su ruta y su contraseña llegan por variables de entorno.
+    // Sin esas variables, el APK de release sale sin firmar. Ver docs/FIRMA.md.
+    val rutaClave = providers.environmentVariable("ORDENARS_KEYSTORE_FILE").orNull
+    val firmaPropia = rutaClave?.let { ruta ->
+        signingConfigs.create("propia") {
+            val clave = providers.environmentVariable("ORDENARS_KEYSTORE_PASSWORD").orNull
+            storeFile = file(ruta)
+            storeType = "PKCS12"
+            storePassword = clave
+            keyAlias = "ordenars"
+            keyPassword = clave // PKCS12 usa la misma contraseña para el almacén y la clave
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = firmaPropia
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

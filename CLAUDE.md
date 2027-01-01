@@ -25,6 +25,7 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
 
 ## Reglas del proyecto
 
+- No subir claves al repo ni exponer los secretos de firma a los pull requests.
 - No agregar el permiso `INTERNET` ni librerías de red, analítica o publicidad: los datos quedan en el teléfono.
 - Mantener `android:allowBackup="false"`.
 - No procesar notificaciones de apps fuera de la lista blanca.
@@ -43,9 +44,8 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
    Falta: reconocer USD/USDC, guardar la moneda (con migración), y separar por moneda los totales,
    las estadísticas, los presupuestos y el CSV.
    Antes de cerrar las regex, pedir textos de notificaciones reales de compras en dólares, sin datos personales.
-2. **Firma fija.** El workflow no define una clave, así que cada APK puede salir con otra firma, y eso obliga
-   a desinstalar y perder los gastos. Falta: firmar con una clave propia guardada en GitHub Secrets.
-   Conviene hacerlo antes de cargar datos en serio.
+2. **Firma fija.** El código y el workflow ya firman `OrdenARS-firmado` en cada push a `main` (ver `docs/FIRMA.md`).
+   Falta: que el dueño cargue los dos secretos y comprobar que una actualización se instale sin desinstalar.
 3. **CSV exportados.** Quedan en el almacenamiento de la app aunque se borre el historial.
 
 ## Sin verificar
