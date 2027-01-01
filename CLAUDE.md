@@ -18,7 +18,8 @@ Este repo es público: no subir notificaciones reales con datos personales, clav
 
 - Simular un aviso en debug: `adb shell "cmd notification post -t AstroPay AstroPay-1 '3 USD en TIENDA.'"`.
   La etiqueta (`AstroPay-1`) elige la billetera; cambiar el número en cada aviso.
-- Consumos de ejemplo (solo debug): Configuración los carga y los borra. Están en `app/src/debug/.../EjemplosViewModel.kt`.
+- Solo en debug, Configuración carga y borra consumos de ejemplo (`app/src/debug/.../Ejemplos.kt`) y simula otra fecha
+  (`FechaSimulada.kt`). Para saber qué día es, usar siempre `data/Reloj.kt`, no `System.currentTimeMillis()` ni `LocalDate.now()`.
 
 ## Dónde está cada cosa
 
@@ -29,8 +30,10 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
 - `domain/model/Gasto.kt`, `data/local/entity/GastoEntity.kt`: modelo y tabla.
 - `domain/model/Moneda.kt`: ARS, USD (incluye USDC) y EUR. Los totales nunca mezclan monedas (`totalPorMoneda`,
   `resumirPorMoneda`) y los presupuestos cuentan solo pesos (`soloEnPesos`).
-- `data/local/`, `di/AppModule.kt`: Room, versión 2. La migración 1 a 2 es automática y agrega `gastos.moneda`,
+- `data/local/`, `di/AppModule.kt`: Room, versión 4. Las migraciones son automáticas. La de 1 a 2 agrega `gastos.moneda`,
   `gastos.comercio`, `categorias_recordadas` y `comercios`.
+- `domain/model/Suscripcion.kt`: arma cada suscripción (período, próximo cobro, estado) con sus pagos. Lo que el usuario
+  corrige va en `ajustes_suscripciones`.
 - `domain/usecase/CambiarCategoriaUseCase.kt`, `CategorizarGastoUseCase.kt`, `CategorizarTransferenciaUseCase.kt`: la categoría
   que el usuario elige para un comercio o destinatario se recuerda y gana sobre las palabras clave.
 - `domain/model/Comercio.kt`, `EditarComercioUseCase.kt`: nombre y logo que el usuario le pone a un comercio, por

@@ -25,6 +25,8 @@ import com.calvimonti.ordenars.ui.screens.estadisticas.EstadisticasScreen
 import com.calvimonti.ordenars.ui.screens.historial.HistorialScreen
 import com.calvimonti.ordenars.ui.screens.onboarding.OnboardingScreen
 import com.calvimonti.ordenars.ui.screens.presupuesto.PresupuestoScreen
+import com.calvimonti.ordenars.ui.screens.suscripciones.SuscripcionScreen
+import com.calvimonti.ordenars.ui.screens.suscripciones.SuscripcionesScreen
 
 private const val DURACION_TRANSICION_MS = 200
 
@@ -55,7 +57,8 @@ fun OrdenARSNavGraph(
         when (ruta) {
             RutasOrdenARS.AGREGAR, RutasOrdenARS.HISTORIAL,
             RutasOrdenARS.PRESUPUESTO, RutasOrdenARS.CONFIGURACION,
-            RutasOrdenARS.CATEGORIAS, RutasOrdenARS.ESTADISTICAS, RutasOrdenARS.BILLETERAS ->
+            RutasOrdenARS.CATEGORIAS, RutasOrdenARS.ESTADISTICAS, RutasOrdenARS.BILLETERAS,
+            RutasOrdenARS.SUSCRIPCIONES ->
                 navController.navigate(ruta)
             RutasOrdenARS.DASHBOARD -> navController.navigate(ruta) {
                 popUpTo(RutasOrdenARS.DASHBOARD)
@@ -99,6 +102,7 @@ fun OrdenARSNavGraph(
                 onVerTodoMovimientos = { irA(RutasOrdenARS.HISTORIAL) },
                 onVerPresupuesto = { categoria -> navController.navigate(RutasOrdenARS.presupuestoDe(categoria)) },
                 onVerEstadisticas = { irA(RutasOrdenARS.ESTADISTICAS) },
+                onVerSuscripciones = { irA(RutasOrdenARS.SUSCRIPCIONES) },
                 onClickConfiguracion = { irA(RutasOrdenARS.CONFIGURACION) }
             )
         }
@@ -141,7 +145,23 @@ fun OrdenARSNavGraph(
         composable(RutasOrdenARS.ESTADISTICAS) {
             EstadisticasScreen(
                 onVolver = { navController.popBackStack() },
-                onVerTipo = { suscripcion -> navController.navigate(RutasOrdenARS.historialDelMes(suscripcion)) }
+                onVerSuscripciones = { irA(RutasOrdenARS.SUSCRIPCIONES) },
+                onVerComprasUnicas = { navController.navigate(RutasOrdenARS.historialDelMes(suscripcion = false)) }
+            )
+        }
+        composable(RutasOrdenARS.SUSCRIPCIONES) {
+            SuscripcionesScreen(
+                onVolver = { navController.popBackStack() },
+                onVerSuscripcion = { clave -> navController.navigate(RutasOrdenARS.suscripcion(clave)) }
+            )
+        }
+        composable(
+            route = RutasOrdenARS.SUSCRIPCION_RUTA,
+            arguments = listOf(navArgument("clave") { type = NavType.StringType; nullable = true; defaultValue = null })
+        ) {
+            SuscripcionScreen(
+                onVolver = { navController.popBackStack() },
+                onVerGasto = { gasto -> navController.navigate(RutasOrdenARS.detalleGasto(gasto.id)) }
             )
         }
         composable(

@@ -3,6 +3,7 @@ package com.calvimonti.ordenars.ui.screens.agregar
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.calvimonti.ordenars.data.Reloj
 import com.calvimonti.ordenars.data.repository.CategoriaRecordadaRepository
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
@@ -75,7 +76,7 @@ class AgregarGastoViewModel @Inject constructor(
         .map { gastos -> mediosDePago(gastos, BILLETERAS_CONOCIDAS.values) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MediosDePago())
 
-    private val _fecha = MutableStateFlow(System.currentTimeMillis())
+    private val _fecha = MutableStateFlow(Reloj.ahora())
     val fecha: StateFlow<Long> = _fecha.asStateFlow()
 
     private val _gastoGuardado = MutableStateFlow(false)

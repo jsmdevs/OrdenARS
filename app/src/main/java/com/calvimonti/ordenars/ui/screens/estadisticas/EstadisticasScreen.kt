@@ -61,7 +61,8 @@ import com.calvimonti.ordenars.ui.theme.colorDeCategoria
 fun EstadisticasScreen(
     modifier: Modifier = Modifier,
     onVolver: () -> Unit = {},
-    onVerTipo: (suscripcion: Boolean) -> Unit = {},
+    onVerSuscripciones: () -> Unit = {},
+    onVerComprasUnicas: () -> Unit = {},
     viewModel: EstadisticasViewModel = hiltViewModel()
 ) {
     val resumenPorMoneda by viewModel.resumenPorMoneda.collectAsStateWithLifecycle()
@@ -107,7 +108,7 @@ fun EstadisticasScreen(
                     color = TextoSecundario
                 )
             } else {
-                PorTipo(resumen, onVerTipo)
+                PorTipo(resumen, onVerSuscripciones, onVerComprasUnicas)
                 Spacer(Modifier.height(24.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TituloSeccion("Por categoría", Modifier.weight(1f))
@@ -133,7 +134,7 @@ private fun TituloSeccion(texto: String, modifier: Modifier = Modifier) {
 
 /** Cuánto se fue en suscripciones y cuánto en compras únicas. */
 @Composable
-private fun PorTipo(resumen: ResumenMoneda, onVerTipo: (suscripcion: Boolean) -> Unit) {
+private fun PorTipo(resumen: ResumenMoneda, onVerSuscripciones: () -> Unit, onVerComprasUnicas: () -> Unit) {
     val colorUnicas = TextoSecundario.copy(alpha = 0.5f)
     val suscripciones = RebanadaGrafico("Suscripciones", resumen.suscripciones.monto, Primario)
     val unicas = RebanadaGrafico("Compras únicas", resumen.comprasUnicas.monto, colorUnicas)
@@ -141,8 +142,8 @@ private fun PorTipo(resumen: ResumenMoneda, onVerTipo: (suscripcion: Boolean) ->
     Spacer(Modifier.height(14.dp))
     BarraApilada(listOf(suscripciones, unicas))
     Spacer(Modifier.height(8.dp))
-    FilaTipo(suscripciones, resumen.suscripciones, resumen) { onVerTipo(true) }
-    FilaTipo(unicas, resumen.comprasUnicas, resumen) { onVerTipo(false) }
+    FilaTipo(suscripciones, resumen.suscripciones, resumen, onVerSuscripciones)
+    FilaTipo(unicas, resumen.comprasUnicas, resumen, onVerComprasUnicas)
 }
 
 @Composable
@@ -151,7 +152,7 @@ private fun FilaTipo(rebanada: RebanadaGrafico, tipo: ResumenTipo, resumen: Resu
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClickLabel = "Ver en el historial", role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

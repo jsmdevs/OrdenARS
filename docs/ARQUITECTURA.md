@@ -146,9 +146,15 @@ palabra clave vacía se ignora.
 | `categorias_recordadas` | `clave` (comercio o destinatario normalizado) | categoría que eligió el usuario |
 | `comercios` | `clave` (la misma) | nombre y logo (JPEG de 192 px) que eligió el usuario |
 | `suscripciones` | `clave` (la misma) | comercios cuyos próximos gastos se guardan como suscripción |
+| `ajustes_suscripciones` | `clave` (la misma) | lo que el usuario corrigió de una suscripción: inicio del período, cada cuánto se cobra y cuándo la dejó |
 
 Cada gasto tiene una sola categoría y, aparte, es una suscripción o una compra
 única. Así ningún gasto suma dos veces en los gráficos ni en los presupuestos.
+
+Una suscripción no se guarda: `suscripcionesDe` la arma con los gastos marcados del
+mismo comercio. Los períodos se cuentan desde el primer pago, o desde el inicio que
+eligió el usuario, así que un pago demorado no corre los siguientes. Tres días
+después de la fecha esperada sin un pago, pasa a "Sin cobro en la fecha".
 
 El esquema se exporta a [`app/schemas/`](../app/schemas) y está versionado
 para poder escribir migraciones sin pérdida de datos.

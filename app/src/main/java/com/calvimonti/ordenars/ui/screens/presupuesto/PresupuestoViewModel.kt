@@ -3,6 +3,7 @@ package com.calvimonti.ordenars.ui.screens.presupuesto
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.calvimonti.ordenars.data.Reloj
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
@@ -37,7 +38,7 @@ class PresupuestoViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val calendario = Calendar.getInstance()
+    private val calendario = Reloj.calendario()
     private val mes = calendario.get(Calendar.MONTH) + 1
     private val anio = calendario.get(Calendar.YEAR)
 

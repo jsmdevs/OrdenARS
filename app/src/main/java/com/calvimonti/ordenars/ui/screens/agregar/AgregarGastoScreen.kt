@@ -5,19 +5,16 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -29,16 +26,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,7 +44,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -60,8 +51,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.calvimonti.ordenars.data.Reloj
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.ui.components.BotonPrincipal
+import com.calvimonti.ordenars.ui.components.CampoQueAbre
+import com.calvimonti.ordenars.ui.components.DialogoDeFecha
 import com.calvimonti.ordenars.ui.components.EncabezadoPantalla
 import com.calvimonti.ordenars.ui.components.Etiqueta
 import com.calvimonti.ordenars.ui.components.Iconos
@@ -71,7 +65,6 @@ import com.calvimonti.ordenars.ui.components.Segmentos
 import com.calvimonti.ordenars.ui.components.SelectorCategoria
 import com.calvimonti.ordenars.ui.components.SelectorTipo
 import com.calvimonti.ordenars.ui.components.coloresDeCampo
-import com.calvimonti.ordenars.ui.theme.FondoCard
 import com.calvimonti.ordenars.ui.theme.FondoPrincipal
 import com.calvimonti.ordenars.ui.theme.Primario
 import com.calvimonti.ordenars.ui.theme.SobrePrimario
@@ -79,9 +72,7 @@ import com.calvimonti.ordenars.ui.theme.TextoPrimario
 import com.calvimonti.ordenars.ui.theme.TextoSecundario
 import java.text.SimpleDateFormat
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.delay
@@ -274,24 +265,6 @@ private fun CampoMedioDePago(medio: String, onClick: () -> Unit) {
     }
 }
 
-/** Parece un campo de texto, pero al tocarlo se elige en otro lado. */
-@Composable
-private fun CampoQueAbre(onClick: () -> Unit, contenido: @Composable RowScope.() -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(FondoCard)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        content = contenido
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SelectorFecha(fecha: Long, onFechaChange: (Long) -> Unit) {
     var mostrarSelector by remember { mutableStateOf(false) }
@@ -305,21 +278,12 @@ private fun SelectorFecha(fecha: Long, onFechaChange: (Long) -> Unit) {
     }
 
     if (mostrarSelector) {
-        val estado = rememberDatePickerState(initialSelectedDateMillis = localAPickerUtc(fecha))
-        DatePickerDialog(
-            onDismissRequest = { mostrarSelector = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    estado.selectedDateMillis?.let { onFechaChange(pickerUtcALocal(it)) }
-                    mostrarSelector = false
-                }) { Text("Aceptar", color = Primario) }
-            },
-            dismissButton = {
-                TextButton(onClick = { mostrarSelector = false }) { Text("Cancelar", color = TextoSecundario) }
-            }
-        ) {
-            DatePicker(state = estado)
-        }
+        DialogoDeFecha(
+            elegida = Instant.ofEpochMilli(fecha).atZone(ZoneId.systemDefault()).toLocalDate(),
+            // Al mediodía, para no pisarse con ningún cambio de hora.
+            onElegir = { onFechaChange(it.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()) },
+            onCerrar = { mostrarSelector = false }
+        )
     }
 }
 
@@ -353,29 +317,6 @@ private fun ConfirmacionGuardado() {
 
 private fun formatearFechaLarga(fechaMillis: Long): String {
     val fecha = SimpleDateFormat("d 'de' MMMM", Locale("es", "AR")).format(Date(fechaMillis))
-    val esHoy = Instant.ofEpochMilli(fechaMillis).atZone(ZoneId.systemDefault()).toLocalDate() == LocalDate.now()
+    val esHoy = Instant.ofEpochMilli(fechaMillis).atZone(ZoneId.systemDefault()).toLocalDate() == Reloj.hoy()
     return if (esHoy) "Hoy, $fecha" else fecha
 }
-
-// El DatePicker de Material3 trabaja en UTC: `selectedDateMillis` es la
-// medianoche UTC del día elegido. Como el resto de la app formatea las fechas
-// en la zona horaria local (Argentina, UTC-3), guardar ese valor crudo hacía
-// que el gasto apareciera un día antes. Estas dos funciones traducen entre el
-// "día en UTC" del picker y un instante local del mismo día (mediodía, para no
-// pisarse con ningún cambio de hora).
-private fun pickerUtcALocal(utcMillis: Long): Long =
-    Instant.ofEpochMilli(utcMillis)
-        .atZone(ZoneOffset.UTC)
-        .toLocalDate()
-        .atTime(12, 0)
-        .atZone(ZoneId.systemDefault())
-        .toInstant()
-        .toEpochMilli()
-
-private fun localAPickerUtc(millisLocal: Long): Long =
-    Instant.ofEpochMilli(millisLocal)
-        .atZone(ZoneId.systemDefault())
-        .toLocalDate()
-        .atStartOfDay(ZoneOffset.UTC)
-        .toInstant()
-        .toEpochMilli()

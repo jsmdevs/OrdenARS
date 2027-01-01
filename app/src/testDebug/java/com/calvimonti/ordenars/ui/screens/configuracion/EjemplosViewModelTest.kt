@@ -3,13 +3,20 @@ package com.calvimonti.ordenars.ui.screens.configuracion
 import com.calvimonti.ordenars.data.Transaccion
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
+import com.calvimonti.ordenars.data.repository.SuscripcionRepository
+import com.calvimonti.ordenars.domain.model.AjusteSuscripcion
+import com.calvimonti.ordenars.domain.model.EstadoSuscripcion
+import com.calvimonti.ordenars.domain.model.Frecuencia
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
+import com.calvimonti.ordenars.domain.model.dia
+import com.calvimonti.ordenars.domain.model.suscripcionesDe
 import com.calvimonti.ordenars.fakes.FakeCategoriaDao
 import com.calvimonti.ordenars.fakes.FakeGastoDao
+import com.calvimonti.ordenars.fakes.FakeSuscripcionDao
 import com.calvimonti.ordenars.service.OrdenARSNotificationListener.Companion.BILLETERAS_CONOCIDAS
-import java.util.Calendar
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -27,6 +34,7 @@ import org.junit.Test
 class EjemplosViewModelTest {
 
     private val gastos = GastoRepository(FakeGastoDao())
+    private val suscripciones = SuscripcionRepository(FakeSuscripcionDao())
     private val categorias = CategoriaRepository(FakeCategoriaDao())
 
     @Before
@@ -36,35 +44,60 @@ class EjemplosViewModelTest {
     fun terminar() = Dispatchers.resetMain()
 
     @Test
-    fun `se cargan una sola vez y al borrarlos quedan los reales`() = runTest {
+    fun `se cargan una sola vez y al borrarlos queda lo real`() = runTest {
         // Mismo nombre que un ejemplo: lo que cuenta es la marca.
         val real = Gasto(
-            monto = 1.0, descripcion = "Café Ejemplo", categoria = "Comida", fecha = 0, origen = OrigenGasto.MANUAL
+            monto = 1.0, descripcion = "GOOGLE ONE", categoria = "Comida", fecha = 0, origen = OrigenGasto.MANUAL,
+            suscripcion = true
         )
         gastos.insertar(real)
-        val viewModel = EjemplosViewModel(gastos, categorias, Transaccion { it() })
+        val ajusteReal = AjusteSuscripcion("google one", inicio = LocalDate.of(2026, 1, 1))
+        suscripciones.guardarAjuste(ajusteReal)
+        val viewModel = EjemplosViewModel(gastos, categorias, suscripciones, Transaccion { it() })
+        val cantidad = generarEjemplos(LocalDate.now()).gastos.size
 
         viewModel.cargar()
         viewModel.cargar()
-        assertEquals(CANTIDAD_DE_EJEMPLOS + 1, gastos.obtenerTodos().first().size)
+        assertEquals(cantidad + 1, gastos.obtenerTodos().first().size)
+        val ajustes = suscripciones.obtenerAjustes().first()
+        assertEquals(setOf("google one", "clase ejemplo", "disney plus"), ajustes.keys)
+        assertEquals(ajusteReal, ajustes["google one"])
+        assertTrue(suscripciones.esSuscripcion("NETFLIX"))
 
         viewModel.borrar()
         assertEquals(listOf(real), gastos.obtenerTodos().first().map { it.copy(id = 0) })
-        assertEquals("Consumos de ejemplo borrados: $CANTIDAD_DE_EJEMPLOS", viewModel.mensaje.value)
+        assertEquals(mapOf("google one" to ajusteReal), suscripciones.obtenerAjustes().first())
+        assertEquals(setOf("google one"), suscripciones.obtenerTodas().first())
+        assertEquals("Consumos de ejemplo borrados: $cantidad", viewModel.mensaje.value)
     }
 
     @Test
-    fun `hay varios meses, monedas, comercios y categorias`() = runTest {
+    fun `cada mes completo tiene todas las categorias, y hay de todo un poco`() = runTest {
         categorias.sembrarPorDefectoSiVacio()
-        val ahora = System.currentTimeMillis()
-        val ejemplos = generarEjemplos(ahora)
-        val meses = ejemplos.map { Calendar.getInstance().apply { timeInMillis = it.fecha }.get(Calendar.MONTH) }
-        assertTrue(meses.toSet().size >= 6)
-        assertTrue(ejemplos.all { it.fecha <= ahora && it.monto > 0 })
+        val conocidas = categorias.obtenerTodas().first().map { it.nombre }.toSet() + "Transferencias"
+        val ejemplos = generarEjemplos(HOY).gastos
+        ejemplos.filter { it.dia() >= LocalDate.of(2026, 9, 1) }.groupBy { it.dia().month }.values.forEach { delMes ->
+            assertEquals(conocidas, delMes.map { it.categoria }.toSet())
+        }
+        assertTrue(ejemplos.all { it.dia() <= HOY && it.monto > 0 })
         assertEquals(Moneda.entries.toSet(), ejemplos.map { it.moneda }.toSet())
-        assertTrue(ejemplos.map { it.descripcion }.toSet().size > 10)
-        val conocidas = categorias.obtenerTodas().first().map { it.nombre } + "Transferencias"
-        assertEquals(conocidas.toSet(), ejemplos.map { it.categoria }.toSet())
         assertTrue((ejemplos.map { it.nombreBilletera }.toSet() - "").all { it in BILLETERAS_CONOCIDAS.values })
+    }
+
+    @Test
+    fun `hay suscripciones en todos los estados, sea el dia que sea`() {
+        generateSequence(HOY) { it.plusDays(1) }.take(366).forEach { hoy ->
+            val ejemplos = generarEjemplos(hoy)
+            val suscripciones = suscripcionesDe(ejemplos.gastos, ejemplos.ajustes.associateBy { it.clave }, hoy)
+            val porEstado = suscripciones.groupBy({ it.estado }, { it.clave })
+            assertEquals("$hoy", listOf("prime video"), porEstado[EstadoSuscripcion.SIN_COBRO])
+            assertEquals("$hoy", listOf("disney plus"), porEstado[EstadoSuscripcion.TERMINADA])
+            assertEquals("$hoy", 6, porEstado[EstadoSuscripcion.AL_DIA]?.size)
+            assertEquals("$hoy", Frecuencia.entries.toSet(), suscripciones.map { it.frecuencia }.toSet())
+        }
+    }
+
+    private companion object {
+        val HOY: LocalDate = LocalDate.of(2027, 1, 28)
     }
 }

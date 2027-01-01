@@ -2,7 +2,6 @@ package com.calvimonti.ordenars.ui.screens.detalle
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -42,6 +39,8 @@ import com.calvimonti.ordenars.domain.model.OrigenGasto
 import com.calvimonti.ordenars.domain.model.de
 import com.calvimonti.ordenars.domain.model.nombreDe
 import com.calvimonti.ordenars.domain.model.textoDelComercio
+import com.calvimonti.ordenars.ui.components.BotonEditar
+import com.calvimonti.ordenars.ui.components.Divisor
 import com.calvimonti.ordenars.ui.components.EncabezadoPantalla
 import com.calvimonti.ordenars.ui.components.IconoCategoria
 import com.calvimonti.ordenars.ui.components.IconoDeGasto
@@ -52,7 +51,6 @@ import com.calvimonti.ordenars.ui.components.NOMBRES_DE_TIPOS
 import com.calvimonti.ordenars.ui.components.colorDePresupuesto
 import com.calvimonti.ordenars.ui.components.formatearMonto
 import com.calvimonti.ordenars.ui.components.logoIncluidoDe
-import com.calvimonti.ordenars.ui.theme.BorderSutil
 import com.calvimonti.ordenars.ui.theme.FondoCard
 import com.calvimonti.ordenars.ui.theme.FondoPrincipal
 import com.calvimonti.ordenars.ui.theme.FondoSecundario
@@ -102,7 +100,7 @@ fun DetalleGastoScreen(
         containerColor = FondoPrincipal,
         topBar = {
             EncabezadoPantalla("Detalle del gasto", onVolver) {
-                if (gasto != null) BotonEditar(onClick = { editando = true })
+                if (gasto != null) BotonEditar("Editar gasto", onClick = { editando = true })
             }
         }
     ) { padding ->
@@ -242,22 +240,6 @@ fun DetalleGastoScreen(
 }
 
 @Composable
-private fun BotonEditar(onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .padding(end = 12.dp)
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(FondoCard)
-            .clickable(role = Role.Button, onClickLabel = "Editar gasto", onClick = onClick)
-            .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("Editar", style = MaterialTheme.typography.labelMedium, color = TextoPrimario)
-    }
-}
-
-@Composable
 private fun FilaDetalle(
     etiqueta: String,
     modifier: Modifier = Modifier,
@@ -323,11 +305,6 @@ private fun TarjetaPresupuestoGasto(item: GastoPorCategoria, montoDelGasto: Doub
             color = TextoSecundario
         )
     }
-}
-
-@Composable
-private fun Divisor() {
-    Box(Modifier.fillMaxWidth().height(1.dp).background(BorderSutil))
 }
 
 private fun formatearFechaLarga(fechaMillis: Long): String =

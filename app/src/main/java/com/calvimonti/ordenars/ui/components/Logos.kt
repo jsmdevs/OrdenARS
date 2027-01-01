@@ -105,7 +105,8 @@ fun IconoDeGasto(
     logo: ByteArray?,
     @DrawableRes incluido: Int?,
     categoria: Categoria?,
-    tamano: Dp = 40.dp
+    tamano: Dp = 40.dp,
+    fondo: Color = FondoCard
 ) {
     val imagen = remember(logo) {
         logo?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.asImageBitmap()
@@ -133,7 +134,7 @@ fun IconoDeGasto(
         modifier = Modifier
             .size(tamano)
             .clip(FORMA_DE_ICONO)
-            .background(FondoCard),
+            .background(fondo),
         contentAlignment = Alignment.Center
     ) {
         IconoCategoria(categoria?.icono ?: "📦", tamano = tamano / 2)

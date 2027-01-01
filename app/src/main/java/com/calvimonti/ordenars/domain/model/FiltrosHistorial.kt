@@ -1,5 +1,6 @@
 package com.calvimonti.ordenars.domain.model
 
+import com.calvimonti.ordenars.data.Reloj
 import java.util.Calendar
 
 enum class Periodo { TODOS, ESTA_SEMANA, ESTE_MES, ULTIMOS_3_MESES }
@@ -10,7 +11,7 @@ data class FiltrosHistorial(
     val suscripcion: Boolean? = null,
     val categoria: String? = null
 ) {
-    fun aplicar(gastos: List<Gasto>, ahora: Long = System.currentTimeMillis()): List<Gasto> {
+    fun aplicar(gastos: List<Gasto>, ahora: Long = Reloj.ahora()): List<Gasto> {
         val desde = periodo.desde(ahora)
         return gastos.filter {
             it.fecha >= desde &&

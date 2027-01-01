@@ -4,9 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,6 +45,7 @@ import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.VistaConsumos
 import com.calvimonti.ordenars.ui.theme.Advertencia
 import com.calvimonti.ordenars.ui.theme.Alerta
+import com.calvimonti.ordenars.ui.theme.BorderSutil
 import com.calvimonti.ordenars.ui.theme.FondoCard
 import com.calvimonti.ordenars.ui.theme.FondoPrincipal
 import com.calvimonti.ordenars.ui.theme.FondoSecundario
@@ -217,6 +222,69 @@ fun EncabezadoPantalla(
         )
         accion()
     }
+}
+
+/** El total en pesos en grande y abajo lo que haya en otras monedas. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun TotalPorMoneda(titulo: String, totales: Map<Moneda, Double>, modifier: Modifier = Modifier) {
+    val otrasMonedas = totales - Moneda.ARS
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(titulo, style = MaterialTheme.typography.bodyMedium, color = TextoSecundario)
+        MontoText(
+            formatearMonto(totales[Moneda.ARS] ?: 0.0),
+            style = MaterialTheme.typography.displayLarge,
+            fontWeight = FontWeight.SemiBold
+        )
+        if (otrasMonedas.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                modifier = Modifier.padding(top = 4.dp)
+            ) {
+                otrasMonedas.forEach { (moneda, total) ->
+                    MontoText(formatearMonto(total, moneda), style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun BotonEditar(accion: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .padding(end = 12.dp)
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(FondoCard)
+            .clickable(role = Role.Button, onClickLabel = accion, onClick = onClick)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text("Editar", style = MaterialTheme.typography.labelMedium, color = TextoPrimario)
+    }
+}
+
+@Composable
+fun Divisor() {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(BorderSutil))
+}
+
+/** Parece un campo de texto, pero al tocarlo se elige en otro lado. */
+@Composable
+fun CampoQueAbre(onClick: () -> Unit, contenido: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(FondoCard)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        content = contenido
+    )
 }
 
 /** Botones pegados, de los que se elige uno. */

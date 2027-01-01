@@ -94,7 +94,7 @@ class OrdenARSNotificationListener : NotificationListenerService() {
                         monto = detectado.monto,
                         descripcion = detectado.descripcion,
                         categoria = categoria,
-                        fecha = sbn.postTime,
+                        fecha = fechaDeAviso(sbn.packageName, sbn.postTime),
                         origen = OrigenGasto.NOTIFICACION,
                         nombreBilletera = nombreBilletera,
                         textoOriginal = textoCompleto,

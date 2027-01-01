@@ -4,8 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,16 +44,19 @@ import com.calvimonti.ordenars.ui.components.BarraApilada
 import com.calvimonti.ordenars.ui.components.FilaGasto
 import com.calvimonti.ordenars.ui.components.GraficoTorta
 import com.calvimonti.ordenars.ui.components.Iconos
+import com.calvimonti.ordenars.ui.components.LogoConsumos
 import com.calvimonti.ordenars.ui.components.MarcaDeColor
 import com.calvimonti.ordenars.ui.components.MontoText
 import com.calvimonti.ordenars.ui.components.RebanadaGrafico
 import com.calvimonti.ordenars.ui.components.SeccionTitulo
 import com.calvimonti.ordenars.ui.components.SelectorVista
+import com.calvimonti.ordenars.ui.components.TotalPorMoneda
 import com.calvimonti.ordenars.ui.components.colorDePresupuesto
 import com.calvimonti.ordenars.ui.components.formatearMonto
 import com.calvimonti.ordenars.ui.components.textoDePresupuesto
 import com.calvimonti.ordenars.ui.navigation.OrdenARSBottomBar
 import com.calvimonti.ordenars.ui.navigation.RutasOrdenARS
+import com.calvimonti.ordenars.ui.screens.suscripciones.BloqueSuscripciones
 import com.calvimonti.ordenars.ui.theme.FondoCard
 import com.calvimonti.ordenars.ui.theme.FondoPrincipal
 import com.calvimonti.ordenars.ui.theme.TextoPrimario
@@ -69,6 +70,7 @@ fun DashboardScreen(
     onVerPresupuesto: (categoria: String) -> Unit = {},
     onVerTodoMovimientos: () -> Unit = {},
     onVerEstadisticas: () -> Unit = {},
+    onVerSuscripciones: () -> Unit = {},
     onClickConfiguracion: () -> Unit = {},
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
@@ -78,6 +80,7 @@ fun DashboardScreen(
     val ultimosGastos by viewModel.ultimosGastos.collectAsStateWithLifecycle()
     val categorias by viewModel.categorias.collectAsStateWithLifecycle()
     val comercios by viewModel.comercios.collectAsStateWithLifecycle()
+    val suscripciones by viewModel.suscripciones.collectAsStateWithLifecycle()
     val categoriaPorNombre = remember(categorias) { categorias.associateBy { it.nombre } }
 
     Scaffold(
@@ -94,10 +97,21 @@ fun DashboardScreen(
             item { EncabezadoDashboard(onClickConfiguracion) }
 
             item {
-                TotalDelMes(
+                TotalPorMoneda(
+                    titulo = "Gastado en ${viewModel.mesActual}",
                     totales = totalesMesActual,
-                    mes = viewModel.mesActual,
-                    modifier = Modifier.padding(top = 24.dp, bottom = 28.dp)
+                    modifier = Modifier.padding(top = 24.dp, bottom = 24.dp)
+                )
+            }
+
+            item {
+                BloqueSuscripciones(
+                    suscripciones = suscripciones,
+                    comercios = comercios,
+                    categorias = categorias,
+                    hoy = viewModel.hoy,
+                    onClick = onVerSuscripciones,
+                    modifier = Modifier.padding(bottom = 24.dp)
                 )
             }
 
@@ -139,11 +153,12 @@ fun DashboardScreen(
 private fun EncabezadoDashboard(onClickConfiguracion: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        LogoConsumos(28.dp)
         Text(
-            "Tus consumos en orden",
+            "Consumos",
             style = MaterialTheme.typography.headlineMedium,
             color = TextoPrimario,
             modifier = Modifier.weight(1f).semantics { heading() }
@@ -151,30 +166,6 @@ private fun EncabezadoDashboard(onClickConfiguracion: () -> Unit) {
         // Corrido para que el dibujo, y no el área táctil, quede alineado al margen.
         IconButton(onClick = onClickConfiguracion, modifier = Modifier.offset(x = 12.dp)) {
             Icon(Iconos.Ajustes, contentDescription = "Configuración", tint = TextoPrimario)
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun TotalDelMes(totales: Map<Moneda, Double>, mes: String, modifier: Modifier = Modifier) {
-    val otrasMonedas = totales - Moneda.ARS
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Gastado en $mes", style = MaterialTheme.typography.bodyMedium, color = TextoSecundario)
-        MontoText(
-            formatearMonto(totales[Moneda.ARS] ?: 0.0),
-            style = MaterialTheme.typography.displayLarge,
-            fontWeight = FontWeight.SemiBold
-        )
-        if (otrasMonedas.isNotEmpty()) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-                modifier = Modifier.padding(top = 4.dp)
-            ) {
-                otrasMonedas.forEach { (moneda, total) ->
-                    MontoText(formatearMonto(total, moneda), style = MaterialTheme.typography.titleMedium)
-                }
-            }
         }
     }
 }

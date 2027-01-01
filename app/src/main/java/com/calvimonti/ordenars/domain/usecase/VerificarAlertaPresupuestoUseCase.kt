@@ -1,5 +1,6 @@
 package com.calvimonti.ordenars.domain.usecase
 
+import com.calvimonti.ordenars.data.Reloj
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PreferenciasRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
@@ -30,7 +31,7 @@ class VerificarAlertaPresupuestoUseCase @Inject constructor(
     private val notificador: NotificadorAlertasPresupuesto
 ) {
     suspend operator fun invoke(categoria: String) {
-        val calendario = Calendar.getInstance()
+        val calendario = Reloj.calendario()
         val mes = calendario.get(Calendar.MONTH) + 1
         val anio = calendario.get(Calendar.YEAR)
 

@@ -1,9 +1,11 @@
 package com.calvimonti.ordenars.data.copia
 
+import com.calvimonti.ordenars.domain.model.AjusteSuscripcion
 import com.calvimonti.ordenars.domain.model.ArchivoInvalidoException
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Comercio
 import com.calvimonti.ordenars.domain.model.CopiaSeguridad
+import com.calvimonti.ordenars.domain.model.Frecuencia
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
@@ -11,6 +13,8 @@ import com.calvimonti.ordenars.domain.model.Presupuesto
 import com.calvimonti.ordenars.domain.model.Tema
 import com.calvimonti.ordenars.domain.model.VistaConsumos
 import com.calvimonti.ordenars.domain.model.nombreActualDeBilletera
+import java.time.DateTimeException
+import java.time.LocalDate
 import java.util.Base64
 import org.json.JSONArray
 import org.json.JSONException
@@ -65,6 +69,14 @@ fun escribirCopia(copia: CopiaSeguridad): String = JSONObject()
             .apply { comercio.logo?.let { put("logo", Base64.getEncoder().encodeToString(it)) } }
     })
     .put("suscripciones", JSONArray(copia.suscripciones.toList()))
+    .put("ajustesDeSuscripciones", copia.ajustesDeSuscripciones.aJson { ajuste ->
+        JSONObject()
+            .put("clave", ajuste.clave)
+            .put("frecuencia", ajuste.frecuencia.name)
+            // Con null, put() no agrega la clave.
+            .put("inicio", ajuste.inicio?.toString())
+            .put("terminada", ajuste.terminada)
+    })
     .apply {
         copia.configuracion?.let { configuracion ->
             put("configuracion", JSONObject()
@@ -103,6 +115,7 @@ fun leerCopia(texto: String): CopiaSeguridad {
             // No están en las copias hechas antes de que existieran los logos.
             comercios = raiz.optJSONArray("comercios")?.objetos().orEmpty().map { it.aComercio() },
             suscripciones = raiz.optJSONArray("suscripciones")?.textos().orEmpty().toSet(),
+            ajustesDeSuscripciones = raiz.optJSONArray("ajustesDeSuscripciones")?.objetos().orEmpty().map { it.aAjuste() },
             configuracion = raiz.optJSONObject("configuracion")?.let {
                 CopiaSeguridad.Configuracion(
                     nombrePropio = it.getString("nombrePropio"),
@@ -115,7 +128,9 @@ fun leerCopia(texto: String): CopiaSeguridad {
         )
     } catch (e: JSONException) {
         throw ArchivoInvalidoException("El archivo está dañado o incompleto")
-    } catch (e: IllegalArgumentException) { // moneda, origen, color o logo inválidos
+    } catch (e: DateTimeException) {
+        throw ArchivoInvalidoException("El archivo está dañado o incompleto")
+    } catch (e: IllegalArgumentException) { // moneda, origen, color, logo o frecuencia inválidos
         throw ArchivoInvalidoException("El archivo está dañado o incompleto")
     }
 }
@@ -131,6 +146,13 @@ private fun JSONObject.aGasto() = Gasto(
     textoOriginal = getString("textoOriginal"),
     comercio = optString("comercio"),
     suscripcion = optBoolean("suscripcion")
+)
+
+private fun JSONObject.aAjuste() = AjusteSuscripcion(
+    clave = getString("clave"),
+    frecuencia = Frecuencia.valueOf(getString("frecuencia")),
+    inicio = if (has("inicio")) LocalDate.parse(getString("inicio")) else null,
+    terminada = if (has("terminada")) getLong("terminada") else null
 )
 
 private fun JSONObject.aComercio(): Comercio {

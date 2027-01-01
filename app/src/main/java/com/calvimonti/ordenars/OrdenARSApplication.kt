@@ -1,6 +1,7 @@
 package com.calvimonti.ordenars
 
 import android.app.Application
+import com.calvimonti.ordenars.data.cargarFechaSimulada
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -17,6 +18,7 @@ class OrdenARSApplication : Application() {
     private val scopeApp = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
+        cargarFechaSimulada(this) // antes que nada: los view models leen la fecha al crearse
         super.onCreate()
         scopeApp.launch {
             categoriaRepository.sembrarPorDefectoSiVacio()

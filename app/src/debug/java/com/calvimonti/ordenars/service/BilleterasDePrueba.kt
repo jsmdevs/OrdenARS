@@ -1,5 +1,6 @@
 package com.calvimonti.ordenars.service
 
+import com.calvimonti.ordenars.data.Reloj
 import com.calvimonti.ordenars.domain.model.normalizarNombre
 
 /**
@@ -26,5 +27,9 @@ internal fun paqueteSimulado(paquete: String, etiqueta: String?): String? {
     return OrdenARSNotificationListener.BILLETERAS_CONOCIDAS.entries
         .find { (_, nombre) -> nombre.aClave() == buscada }?.key
 }
+
+/** Un aviso simulado entra en la fecha simulada; uno real conserva la suya. */
+internal fun fechaDeAviso(paquete: String, publicado: Long): Long =
+    if (paquete == PAQUETE_SHELL) Reloj.ahora() else publicado
 
 private fun String.aClave() = normalizarNombre(this).replace(" ", "")

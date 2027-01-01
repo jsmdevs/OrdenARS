@@ -9,9 +9,11 @@ import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PreferenciasRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
 import com.calvimonti.ordenars.data.repository.SuscripcionRepository
+import com.calvimonti.ordenars.domain.model.AjusteSuscripcion
 import com.calvimonti.ordenars.domain.model.ArchivoInvalidoException
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Comercio
+import com.calvimonti.ordenars.domain.model.Frecuencia
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
@@ -27,6 +29,7 @@ import com.calvimonti.ordenars.fakes.FakeDataStore
 import com.calvimonti.ordenars.fakes.FakeGastoDao
 import com.calvimonti.ordenars.fakes.FakePresupuestoDao
 import com.calvimonti.ordenars.fakes.FakeSuscripcionDao
+import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
@@ -72,6 +75,7 @@ class CopiaSeguridadUseCaseTest {
         comercios.guardar(Comercio("cafe el nandu", "El Ñandú", LOGO))
         comercios.guardar(Comercio("ana perez", "Ana"))
         suscripciones.recordar("Ana Perez")
+        AJUSTES.forEach { suscripciones.guardarAjuste(it) }
         preferencias.setNombrePropio("Martín Gómez")
         preferencias.setBilleteraHabilitada("com.brubank", false)
         preferencias.setTema(Tema.OSCURO)
@@ -94,6 +98,7 @@ class CopiaSeguridadUseCaseTest {
         assertArrayEquals(LOGO, comercios.getValue("cafe el nandu").logo)
         assertEquals("Ana" to null, comercios.getValue("ana perez").let { it.nombre to it.logo })
         assertTrue(nuevo.suscripciones.esSuscripcion("ANA PEREZ"))
+        assertEquals(AJUSTES, nuevo.suscripciones.obtenerAjustes().first().values.toList())
         assertEquals("Martín Gómez", nuevo.preferencias.nombrePropio().first())
         assertEquals(setOf("com.brubank"), nuevo.preferencias.billeterasDeshabilitadas().first())
         assertEquals(Tema.OSCURO, nuevo.preferencias.tema().first())
@@ -115,8 +120,8 @@ class CopiaSeguridadUseCaseTest {
     fun `una copia de antes de las suscripciones trae todo como compra unica`() = runTest {
         val copia = telefonoConDatos().copia.exportar()
             .replace(Regex(",?\\s*\"suscripcion\": (true|false)"), "")
-            .replace(Regex(",?\\s*\"suscripciones\": \\[[^]]*]"), "").replace(Regex("\\{\\s*,"), "{")
-        assertTrue(copia, "suscripcion" !in copia)
+            .replace(Regex(",?\\s*\"(suscripciones|ajustesDeSuscripciones)\": \\[[^]]*]"), "").replace(Regex("\\{\\s*,"), "{")
+        assertTrue(copia, "suscripcion" !in copia.lowercase())
         val telefono = Telefono()
         assertEquals(Resultado(importados = 2, repetidos = 0), telefono.copia.importar(copia))
         assertTrue(telefono.todosLosGastos().none { it.suscripcion })
@@ -202,6 +207,8 @@ class CopiaSeguridadUseCaseTest {
             bueno.replace("#112233", "rojo") to "dañado",
             bueno.replace("AQIDBA==", "no es base64") to "dañado",
             bueno.replace("\"version\": 1", "\"version\": 2") to "más nueva",
+            bueno.replace("2026-08-08", "2026-02-31") to "dañado",
+            bueno.replace("ANUAL", "DIARIA") to "dañado",
             csv + "basura" to "línea 3",
             csv + "01/01/2027 10:00,NaN,ARS,Otros,a,MANUAL," to "línea 3",
         ).forEach { (archivo, esperado) ->
@@ -218,5 +225,9 @@ class CopiaSeguridadUseCaseTest {
 
     private companion object {
         val LOGO = byteArrayOf(1, 2, 3, 4)
+        val AJUSTES = listOf(
+            AjusteSuscripcion("ana perez", LocalDate.of(2026, 8, 8), Frecuencia.ANUAL, terminada = 5L),
+            AjusteSuscripcion("cafe el nandu")
+        )
     }
 }

@@ -9,6 +9,7 @@ import com.calvimonti.ordenars.data.local.dao.ComercioDao
 import com.calvimonti.ordenars.data.local.dao.GastoDao
 import com.calvimonti.ordenars.data.local.dao.PresupuestoDao
 import com.calvimonti.ordenars.data.local.dao.SuscripcionDao
+import com.calvimonti.ordenars.data.local.entity.AjusteSuscripcionEntity
 import com.calvimonti.ordenars.data.local.entity.CategoriaEntity
 import com.calvimonti.ordenars.data.local.entity.CategoriaRecordadaEntity
 import com.calvimonti.ordenars.data.local.entity.ComercioEntity
@@ -146,6 +147,18 @@ class FakeSuscripcionDao : SuscripcionDao {
     }
 
     override fun obtenerTodas(): Flow<List<String>> = tabla
+
+    private val ajustes = MutableStateFlow<List<AjusteSuscripcionEntity>>(emptyList())
+
+    override suspend fun guardarAjuste(ajuste: AjusteSuscripcionEntity) {
+        ajustes.value = ajustes.value.filterNot { it.clave == ajuste.clave } + ajuste
+    }
+
+    override suspend fun eliminarAjuste(clave: String) {
+        ajustes.value = ajustes.value.filterNot { it.clave == clave }
+    }
+
+    override fun obtenerAjustes(): Flow<List<AjusteSuscripcionEntity>> = ajustes
 }
 
 class FakeDataStore : DataStore<Preferences> {

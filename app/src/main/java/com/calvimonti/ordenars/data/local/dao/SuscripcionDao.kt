@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import com.calvimonti.ordenars.data.local.entity.AjusteSuscripcionEntity
 import com.calvimonti.ordenars.data.local.entity.SuscripcionEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -18,4 +19,13 @@ interface SuscripcionDao {
 
     @Query("SELECT clave FROM suscripciones")
     fun obtenerTodas(): Flow<List<String>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun guardarAjuste(ajuste: AjusteSuscripcionEntity)
+
+    @Query("DELETE FROM ajustes_suscripciones WHERE clave = :clave")
+    suspend fun eliminarAjuste(clave: String)
+
+    @Query("SELECT * FROM ajustes_suscripciones")
+    fun obtenerAjustes(): Flow<List<AjusteSuscripcionEntity>>
 }

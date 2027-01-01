@@ -3,6 +3,7 @@ package com.calvimonti.ordenars.ui.screens.historial
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.calvimonti.ordenars.data.Reloj
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
 import com.calvimonti.ordenars.data.repository.ComercioRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
@@ -106,7 +107,7 @@ class HistorialViewModel @Inject constructor(
 private val FORMATO_FECHA_CORTA = SimpleDateFormat("EEE d MMM", Locale("es", "AR"))
 
 private fun etiquetaFecha(fechaMillis: Long): String {
-    val hoy = Calendar.getInstance()
+    val hoy = Reloj.calendario()
     val ayer = (hoy.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
     val fecha = Calendar.getInstance().apply { timeInMillis = fechaMillis }
 

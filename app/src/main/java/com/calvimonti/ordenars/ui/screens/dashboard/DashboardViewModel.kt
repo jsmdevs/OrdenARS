@@ -2,6 +2,7 @@ package com.calvimonti.ordenars.ui.screens.dashboard
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.calvimonti.ordenars.data.Reloj
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
 import com.calvimonti.ordenars.data.repository.ComercioRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
@@ -11,11 +12,14 @@ import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.CategoriasDelMes
 import com.calvimonti.ordenars.domain.model.Comercio
 import com.calvimonti.ordenars.domain.model.Gasto
-import com.calvimonti.ordenars.domain.model.VistaConsumos
 import com.calvimonti.ordenars.domain.model.Moneda
+import com.calvimonti.ordenars.domain.model.Suscripcion
+import com.calvimonti.ordenars.domain.model.VistaConsumos
 import com.calvimonti.ordenars.domain.model.categoriasDelMes
 import com.calvimonti.ordenars.domain.model.totalPorMoneda
+import com.calvimonti.ordenars.domain.usecase.ObtenerSuscripcionesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
 import java.util.Calendar
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
@@ -36,12 +40,15 @@ class DashboardViewModel @Inject constructor(
     categoriaRepository: CategoriaRepository,
     comercioRepository: ComercioRepository,
     presupuestoRepository: PresupuestoRepository,
+    obtenerSuscripcionesUseCase: ObtenerSuscripcionesUseCase,
     private val preferenciasRepository: PreferenciasRepository
 ) : ViewModel() {
 
-    private val calendario = Calendar.getInstance()
+    private val calendario = Reloj.calendario()
     private val mes = calendario.get(Calendar.MONTH) + 1
     private val anio = calendario.get(Calendar.YEAR)
+
+    val hoy: LocalDate = Reloj.hoy()
 
     val mesActual: String = NOMBRES_MESES[calendario.get(Calendar.MONTH)]
 
@@ -67,6 +74,9 @@ class DashboardViewModel @Inject constructor(
 
     val ultimosGastos: StateFlow<List<Gasto>> = gastoRepository.obtenerTodos()
         .map { gastos -> gastos.take(5) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val suscripciones: StateFlow<List<Suscripcion>> = obtenerSuscripcionesUseCase()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val comercios: StateFlow<Map<String, Comercio>> = comercioRepository.obtenerTodos()

@@ -11,6 +11,7 @@ import com.calvimonti.ordenars.data.local.dao.ComercioDao
 import com.calvimonti.ordenars.data.local.dao.GastoDao
 import com.calvimonti.ordenars.data.local.dao.PresupuestoDao
 import com.calvimonti.ordenars.data.local.dao.SuscripcionDao
+import com.calvimonti.ordenars.data.local.entity.AjusteSuscripcionEntity
 import com.calvimonti.ordenars.data.local.entity.CategoriaEntity
 import com.calvimonti.ordenars.data.local.entity.CategoriaRecordadaEntity
 import com.calvimonti.ordenars.data.local.entity.ComercioEntity
@@ -22,13 +23,14 @@ import com.calvimonti.ordenars.data.repository.CATEGORIA_PRODUCTIVIDAD
 @Database(
     entities = [
         GastoEntity::class, CategoriaEntity::class, PresupuestoEntity::class, CategoriaRecordadaEntity::class,
-        ComercioEntity::class, SuscripcionEntity::class
+        ComercioEntity::class, SuscripcionEntity::class, AjusteSuscripcionEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // agrega gastos.moneda, gastos.comercio, categorias_recordadas y comercios
-        AutoMigration(from = 2, to = 3, spec = AgregarProductividad::class) // agrega gastos.suscripcion y suscripciones
+        AutoMigration(from = 2, to = 3, spec = AgregarProductividad::class), // agrega gastos.suscripcion y suscripciones
+        AutoMigration(from = 3, to = 4) // agrega ajustes_suscripciones
     ]
 )
 abstract class OrdenARSDatabase : RoomDatabase() {

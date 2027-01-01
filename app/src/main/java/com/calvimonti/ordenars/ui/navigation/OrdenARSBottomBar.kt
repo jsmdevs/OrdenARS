@@ -56,6 +56,11 @@ object RutasOrdenARS {
     const val CONFIGURACION = "configuracion"
     const val BILLETERAS = "billeteras"
     const val ESTADISTICAS = "estadisticas"
+    const val SUSCRIPCIONES = "suscripciones"
+
+    /** El detalle de una, por su clave (ver claveDeConsumo). */
+    const val SUSCRIPCION_RUTA = "suscripcion?clave={clave}"
+    fun suscripcion(clave: String): String = "suscripcion?clave=${Uri.encode(clave)}"
 
     /**
      * Patrón real de la ruta "agregar" en el NavGraph — con descripción y
