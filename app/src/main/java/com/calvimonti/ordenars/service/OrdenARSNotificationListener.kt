@@ -133,12 +133,10 @@ class OrdenARSNotificationListener : NotificationListenerService() {
             "ar.com.bancoprovincia.CuentaDNI" to "Cuenta DNI",
             "ar.com.bancar.uala" to "Ualá",
             "com.brubank" to "Brubank",
-            "com.wbank.mobileapp" to "Wilobank",
             "com.playdigital.modo" to "MODO",
             // Apps de cripto / dólar digital
             "com.applemoncash" to "Lemon Cash",
             "com.belo.android" to "Belo",
-            "com.buengroup.buenbit" to "Buenbit",
             "com.bitso.wallet" to "Bitso",
             "com.binance.dev" to "Binance",
             "com.dolarapp" to "DolarApp",
