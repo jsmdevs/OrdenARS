@@ -137,7 +137,7 @@ palabra clave vacía se ignora.
 
 | Tabla | Clave primaria | Contenido |
 |---|---|---|
-| `gastos` | `id` autogenerado | monto, descripción, categoría, fecha (epoch ms), origen (`MANUAL` / `NOTIFICACION`), billetera y texto original |
+| `gastos` | `id` autogenerado | monto, moneda (`ARS` / `USD` / `EUR`), descripción, categoría, fecha (epoch ms), origen (`MANUAL` / `NOTIFICACION`), billetera y texto original |
 | `categorias` | `nombre` | ícono (emoji), color (hex) y palabras clave (JSON) |
 | `presupuestos` | `categoria` + `mes` + `anio` | monto máximo |
 

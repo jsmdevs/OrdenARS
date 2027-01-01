@@ -69,12 +69,13 @@ class ConfiguracionViewModel @Inject constructor(
             val formatoFecha = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("es", "AR"))
 
             val csv = buildString {
-                appendLine("Fecha,Monto,Categoria,Descripcion,Origen,Billetera")
+                appendLine("Fecha,Monto,Moneda,Categoria,Descripcion,Origen,Billetera")
                 gastos.forEach { gasto ->
                     appendLine(
                         listOf(
                             formatoFecha.format(Date(gasto.fecha)),
                             gasto.monto.toString(),
+                            gasto.moneda.name,
                             gasto.categoria,
                             gasto.descripcion.reemplazarComasYSaltos(),
                             gasto.origen.name,

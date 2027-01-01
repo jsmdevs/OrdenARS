@@ -8,6 +8,9 @@ import com.calvimonti.ordenars.data.repository.PresupuestoRepository
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.FiltroHistorial
 import com.calvimonti.ordenars.domain.model.Gasto
+import com.calvimonti.ordenars.domain.model.Moneda
+import com.calvimonti.ordenars.domain.model.soloEnPesos
+import com.calvimonti.ordenars.domain.model.totalPorMoneda
 import com.calvimonti.ordenars.domain.usecase.VerificarAlertaPresupuestoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.text.SimpleDateFormat
@@ -54,7 +57,7 @@ class HistorialViewModel @Inject constructor(
         presupuestoRepository.obtenerPorMes(mesActual, anioActual),
         gastoRepository.obtenerPorMes(mesActual, anioActual)
     ) { presupuestos, gastosDelMes ->
-        val gastadoPorCategoria = gastosDelMes.groupBy { it.categoria }
+        val gastadoPorCategoria = gastosDelMes.soloEnPesos().groupBy { it.categoria }
             .mapValues { (_, lista) -> lista.sumOf { it.monto } }
         presupuestos
             .filter { it.montoMaximo > 0 }
@@ -86,9 +89,9 @@ class HistorialViewModel @Inject constructor(
         .map { gastos -> gastos.groupBy { etiquetaFecha(it.fecha) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-    val totalFiltrado: StateFlow<Double> = gastosFiltradosLista
-        .map { gastos -> gastos.sumOf { it.monto } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0.0)
+    val totalesFiltrados: StateFlow<Map<Moneda, Double>> = gastosFiltradosLista
+        .map { gastos -> gastos.totalPorMoneda() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val cantidadFiltrada: StateFlow<Int> = gastosFiltradosLista
         .map { it.size }

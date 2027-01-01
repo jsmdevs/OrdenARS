@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Gasto
+import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
 import com.calvimonti.ordenars.domain.usecase.RegistrarGastoUseCase
 import com.calvimonti.ordenars.domain.usecase.VerificarAlertaPresupuestoUseCase
@@ -35,6 +36,9 @@ class AgregarGastoViewModel @Inject constructor(
     private val _monto = MutableStateFlow("")
     val monto: StateFlow<String> = _monto.asStateFlow()
 
+    private val _moneda = MutableStateFlow(Moneda.ARS)
+    val moneda: StateFlow<Moneda> = _moneda.asStateFlow()
+
     private val _categoriaSeleccionada =
         MutableStateFlow(savedStateHandle.get<String>("categoria"))
     val categoriaSeleccionada: StateFlow<String?> = _categoriaSeleccionada.asStateFlow()
@@ -53,11 +57,15 @@ class AgregarGastoViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val formularioValido: StateFlow<Boolean> = combine(_monto, _categoriaSeleccionada) { monto, categoria ->
-        (monto.toDoubleOrNull() ?: 0.0) > 0.0 && categoria != null
+        (monto.aNumero() ?: 0.0) > 0.0 && categoria != null
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun onMontoChange(nuevo: String) {
-        _monto.value = nuevo.filter { it.isDigit() }.take(9)
+        _monto.value = limpiarMonto(nuevo)
+    }
+
+    fun onMonedaChange(nueva: Moneda) {
+        _moneda.value = nueva
     }
 
     fun onCategoriaSeleccionada(nombre: String) {
@@ -73,7 +81,7 @@ class AgregarGastoViewModel @Inject constructor(
     }
 
     fun guardarGasto() {
-        val montoDouble = _monto.value.toDoubleOrNull() ?: return
+        val montoDouble = _monto.value.aNumero() ?: return
         val categoria = _categoriaSeleccionada.value ?: return
         if (montoDouble <= 0.0) return
         viewModelScope.launch {
@@ -83,7 +91,8 @@ class AgregarGastoViewModel @Inject constructor(
                     descripcion = _descripcion.value.ifBlank { categoria },
                     categoria = categoria,
                     fecha = _fecha.value,
-                    origen = OrigenGasto.MANUAL
+                    origen = OrigenGasto.MANUAL,
+                    moneda = _moneda.value
                 )
             )
             verificarAlertaPresupuestoUseCase(categoria)
@@ -91,3 +100,17 @@ class AgregarGastoViewModel @Inject constructor(
         }
     }
 }
+
+/**
+ * Deja hasta 9 cifras y, si hay coma, hasta 2 decimales. El punto vale como coma
+ * porque algunos teclados numéricos solo traen uno de los dos.
+ */
+internal fun limpiarMonto(crudo: String): String {
+    val texto = crudo.replace('.', ',')
+    val entero = texto.substringBefore(',').filter { it.isDigit() }.take(9)
+    if (',' !in texto) return entero
+    val decimales = texto.substringAfter(',').filter { it.isDigit() }.take(2)
+    return "${entero.ifEmpty { "0" }},$decimales"
+}
+
+private fun String.aNumero(): Double? = replace(',', '.').toDoubleOrNull()

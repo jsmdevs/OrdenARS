@@ -1,8 +1,11 @@
 package com.calvimonti.ordenars.service
 
+import com.calvimonti.ordenars.domain.model.Moneda
+
 data class GastoDetectado(
     val monto: Double,
-    val descripcion: String
+    val descripcion: String,
+    val moneda: Moneda = Moneda.ARS
 )
 
 /**
@@ -17,7 +20,22 @@ data class GastoDetectado(
  */
 object NotificationParser {
 
-    private val REGEX_PAGO = Regex("""[Pp]agaste?\s+\$?\s?([\d.,]+)\s+en\s+(.+)""")
+    // La moneda puede ir antes ("US$10,50") o después ("2.0 EUR") del número.
+    private const val MONEDA =
+        """(?i:US\$|U\${'$'}[SD]|AR\$|\$|€|USDC|USD|EUR|ARS|d[oó]lar(?:es)?|euros?|pesos?)"""
+    private const val MONTO = """($MONEDA)?\s*([\d.,]+)\s*($MONEDA)?"""
+
+    private val REGEX_PAGO = Regex("""[Pp]agaste?\s+$MONTO\s+en\s+(.+)""")
+
+    // AstroPay: "Tu compra de 2.0 EUR en COMERCIO fue ...". El formato sale de un
+    // aviso real de rechazo; el de una compra aprobada todavía no se pudo ver.
+    // Anclado al principio para no tomar promos ("20% en tu compra de $5.000 en X").
+    private val REGEX_TU_COMPRA = Regex("""^\s*[Tt]u\s+compra\s+de\s+$MONTO\s+en\s+(.+)""")
+
+    // Separa el comercio de lo que sigue: " fue aprobada", ". Saldo disponible...".
+    private val REGEX_FIN_COMERCIO = Regex("""\s+(?:fue|ha sido|est[aá])\s+(\p{L}+)|[.!]\s+(?=[\p{Lu}¡¿])""")
+    private val REGEX_ESTADO_APROBADO =
+        Regex("""aprobad[oa]|exitos[oa]|realizad[oa]|confirmad[oa]|procesad[oa]|autorizad[oa]""", RegexOption.IGNORE_CASE)
 
     // Personal Pay (y probablemente otras billeteras) avisan una compra sin
     // mencionar el monto en ningún lado de la notificación — solo el
@@ -51,12 +69,48 @@ object NotificationParser {
         parsear(titulo) ?: parsear(texto) ?: parsear("$titulo $texto".trim())
 
     fun parsear(texto: String): GastoDetectado? {
-        val match = REGEX_PAGO.find(texto) ?: return null
-        val monto = parsearMonto(match.groupValues[1]) ?: return null
-        val descripcion = match.groupValues[2].trim().trimEnd('.', '!', '?')
-        if (descripcion.isBlank()) return null
-        return GastoDetectado(monto = monto, descripcion = descripcion)
+        val match = REGEX_PAGO.find(texto.conEspaciosComunes()) ?: return null
+        return armarGasto(match, comercio = match.groupValues[4])
     }
+
+    /**
+     * "Tu compra de 2.0 EUR en COMERCIO ...". Se usa solo con AstroPay: en otras
+     * billeteras esa frase puede avisar otra cosa. Si el aviso dice que la compra
+     * terminó en algo que no es una aprobación ("fue cancelada"), no es un gasto.
+     */
+    fun parsearTuCompra(titulo: String, texto: String): GastoDetectado? {
+        val match = REGEX_TU_COMPRA.find(texto.conEspaciosComunes())
+            ?: REGEX_TU_COMPRA.find(titulo.conEspaciosComunes())
+            ?: return null
+        // Sin moneda no se sabe qué se está guardando.
+        if (match.groupValues[1].isEmpty() && match.groupValues[3].isEmpty()) return null
+        val resto = match.groupValues[4]
+        val fin = REGEX_FIN_COMERCIO.find(resto)
+        val estado = fin?.groupValues?.get(1).orEmpty()
+        if (estado.isNotEmpty() && !REGEX_ESTADO_APROBADO.matches(estado)) return null
+        return armarGasto(match, comercio = if (fin == null) resto else resto.take(fin.range.first))
+    }
+
+    private fun armarGasto(match: MatchResult, comercio: String): GastoDetectado? {
+        val (antes, crudo, despues) = match.destructured
+        val monto = parsearMonto(crudo) ?: return null
+        val descripcion = comercio.trim().trimEnd('.', '!', '?')
+        if (descripcion.isBlank()) return null
+        // "$10 USD": el código manda sobre el signo, que solo no dice qué moneda es.
+        return GastoDetectado(monto, descripcion, parsearMoneda(despues.ifEmpty { antes }))
+    }
+
+    private fun parsearMoneda(crudo: String): Moneda {
+        val moneda = crudo.uppercase()
+        return when {
+            moneda.startsWith("US") || moneda.startsWith("U$") || moneda.startsWith("D") -> Moneda.USD
+            moneda.startsWith("E") || moneda == "€" -> Moneda.EUR
+            else -> Moneda.ARS
+        }
+    }
+
+    // Los montos formateados suelen traer espacios duros, que \s no reconoce.
+    private fun String.conEspaciosComunes(): String = replace('\u00A0', ' ').replace('\u202F', ' ')
 
     /** Devuelve el nombre del comercio si el texto es una "compra sin monto", o null. */
     fun parsearCompraSinMonto(texto: String): String? {
@@ -65,10 +119,21 @@ object NotificationParser {
         return descripcion.ifBlank { null }
     }
 
-    // Formato argentino: el punto separa miles y la coma es el decimal
-    // ("1.500,50" -> 1500.50).
+    // Acepta el formato argentino ("1.500,50") y el inglés ("1,500.50", "2.0").
+    // Si hay un solo separador, es de miles cuando lo siguen tres cifras.
     private fun parsearMonto(crudo: String): Double? {
-        val normalizado = crudo.trim().replace(".", "").replace(",", ".")
-        return normalizado.toDoubleOrNull()
+        val ultimo = crudo.indexOfLast { it == '.' || it == ',' }
+        if (ultimo == -1) return crudo.toDoubleOrNull()
+        val separador = crudo[ultimo]
+        val otro = if (separador == '.') ',' else '.'
+        val entero = crudo.take(ultimo)
+        val decimales = crudo.drop(ultimo + 1)
+        val esDeMiles = otro !in entero &&
+            (separador in entero || (decimales.length == 3 && entero.trimStart('0').isNotEmpty()))
+        return if (esDeMiles) {
+            crudo.replace(separador.toString(), "").toDoubleOrNull()
+        } else {
+            "${entero.replace(otro.toString(), "")}.$decimales".toDoubleOrNull()
+        }
     }
 }

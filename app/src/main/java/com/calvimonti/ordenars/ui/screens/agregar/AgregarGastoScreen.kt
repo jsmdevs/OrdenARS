@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -56,6 +57,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -64,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.calvimonti.ordenars.domain.model.Categoria
+import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.ui.components.GradientButton
 import com.calvimonti.ordenars.ui.theme.FondoCard
 import com.calvimonti.ordenars.ui.theme.FondoPrincipal
@@ -87,6 +90,7 @@ fun AgregarGastoScreen(
     viewModel: AgregarGastoViewModel = hiltViewModel()
 ) {
     val monto by viewModel.monto.collectAsStateWithLifecycle()
+    val moneda by viewModel.moneda.collectAsStateWithLifecycle()
     val categoriaSeleccionada by viewModel.categoriaSeleccionada.collectAsStateWithLifecycle()
     val descripcion by viewModel.descripcion.collectAsStateWithLifecycle()
     val fecha by viewModel.fecha.collectAsStateWithLifecycle()
@@ -119,7 +123,12 @@ fun AgregarGastoScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
             ) {
-                CampoMonto(monto = monto, onMontoChange = viewModel::onMontoChange)
+                CampoMonto(
+                    monto = monto,
+                    moneda = moneda,
+                    onMontoChange = viewModel::onMontoChange,
+                    onMonedaChange = viewModel::onMonedaChange
+                )
                 Spacer(Modifier.height(28.dp))
                 SelectorCategoria(
                     categorias = categorias,
@@ -191,7 +200,12 @@ private fun EncabezadoAgregarGasto(
 }
 
 @Composable
-private fun CampoMonto(monto: String, onMontoChange: (String) -> Unit) {
+private fun CampoMonto(
+    monto: String,
+    moneda: Moneda,
+    onMontoChange: (String) -> Unit,
+    onMonedaChange: (Moneda) -> Unit
+) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
@@ -206,7 +220,7 @@ private fun CampoMonto(monto: String, onMontoChange: (String) -> Unit) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "$",
+                    text = moneda.simbolo,
                     style = MaterialTheme.typography.displayLarge,
                     color = Primario,
                     fontWeight = FontWeight.Bold
@@ -219,7 +233,7 @@ private fun CampoMonto(monto: String, onMontoChange: (String) -> Unit) {
                         .focusRequester(focusRequester)
                         .width(IntrinsicSize.Min),
                     textStyle = TextStyle(fontSize = 48.sp, fontWeight = FontWeight.Bold, color = TextoPrimario),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     cursorBrush = SolidColor(Primario),
                     decorationBox = { campoInterno ->
                         Box(contentAlignment = Alignment.CenterStart) {
@@ -232,9 +246,33 @@ private fun CampoMonto(monto: String, onMontoChange: (String) -> Unit) {
                 )
             }
             Spacer(Modifier.height(8.dp))
-            Text("Pesos argentinos", style = MaterialTheme.typography.bodySmall, color = TextoSecundario)
+            Text(moneda.nombre, style = MaterialTheme.typography.bodySmall, color = TextoSecundario)
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Moneda.entries.forEach { opcion ->
+                    ChipMoneda(
+                        moneda = opcion,
+                        seleccionada = opcion == moneda,
+                        onClick = { onMonedaChange(opcion) }
+                    )
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun ChipMoneda(moneda: Moneda, seleccionada: Boolean, onClick: () -> Unit) {
+    Text(
+        text = moneda.name,
+        style = MaterialTheme.typography.labelMedium,
+        color = if (seleccionada) TextoPrimario else TextoSecundario,
+        modifier = Modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .background(if (seleccionada) Primario else FondoCard)
+            .selectable(selected = seleccionada, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    )
 }
 
 @Composable

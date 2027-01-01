@@ -19,7 +19,9 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
 - `service/OrdenARSNotificationListener.kt`: recibe las notificaciones y filtra por `BILLETERAS_CONOCIDAS`.
 - `service/NotificationParser.kt`: extrae monto y comercio con regex, y detecta pagos rechazados (`esRechazo`).
 - `domain/model/Gasto.kt`, `data/local/entity/GastoEntity.kt`: modelo y tabla.
-- `data/local/`, `di/AppModule.kt`: Room. No hay migraciones todavía.
+- `domain/model/Moneda.kt`: ARS, USD (incluye USDC) y EUR. Los totales nunca mezclan monedas (`totalPorMoneda`,
+  `resumirPorMoneda`) y los presupuestos cuentan solo pesos (`soloEnPesos`).
+- `data/local/`, `di/AppModule.kt`: Room, versión 2. La migración 1 a 2 es automática y agrega `gastos.moneda`.
 - `ui/screens/configuracion/ConfiguracionViewModel.kt`: exportación a CSV.
 - Más detalle en `docs/ARQUITECTURA.md`.
 
@@ -39,11 +41,9 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
 
 ## Pendiente
 
-1. **Dólares.** `NotificationParser` lee `$10.50` como 1050, porque borra todos los puntos, e ignora
-   `USD 10`, `US$10,50` y `10.50 USDC`. `Gasto` no guarda la moneda.
-   Falta: reconocer USD/USDC, guardar la moneda (con migración), y separar por moneda los totales,
-   las estadísticas, los presupuestos y el CSV.
-   Antes de cerrar las regex, pedir textos de notificaciones reales de compras en dólares, sin datos personales.
+1. **Avisos reales de AstroPay y ARQ.** La frase de compra aprobada de AstroPay (`parsearTuCompra`) es una
+   suposición basada en un aviso de rechazo. En ARQ (`com.dolarapp`), un "$" solo se guarda como pesos: falta
+   ver un aviso real. Pedir los textos sin datos personales.
 2. **Firma fija.** El código y el workflow ya firman `OrdenARS-firmado` en cada push a `main` (ver `docs/FIRMA.md`).
    Los secretos ya están cargados. Falta comprobar que una actualización se instale sin desinstalar (la 1.1 es la primera).
    Subir `versionCode` y `versionName` en cada actualización.
@@ -51,7 +51,7 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
 
 ## Sin verificar
 
-- Los textos reales de los pagos rechazados: las palabras de `esRechazo` son supuestas. Ajustarlas con avisos reales.
+- Los textos reales de los pagos rechazados: solo se vio uno, de AstroPay. El resto de las palabras de `esRechazo` son supuestas.
 - Los permisos del APK final (solo se revisó el manifiesto del código, no el combinado con las dependencias).
 - Que `gradle/wrapper/gradle-wrapper.jar` sea el oficial: comparar su SHA-256 con el publicado por Gradle.
 - El funcionamiento en un celular real.

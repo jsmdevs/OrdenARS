@@ -41,15 +41,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.FiltroHistorial
 import com.calvimonti.ordenars.domain.model.Gasto
+import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
 import com.calvimonti.ordenars.ui.components.PuntoEstadoPresupuesto
 import com.calvimonti.ordenars.ui.components.formatearMonto
+import com.calvimonti.ordenars.ui.components.formatearTotales
 import com.calvimonti.ordenars.ui.navigation.OrdenARSBottomBar
 import com.calvimonti.ordenars.ui.navigation.RutasOrdenARS
 import com.calvimonti.ordenars.ui.theme.Alerta
@@ -74,7 +77,7 @@ fun HistorialScreen(
     viewModel: HistorialViewModel = hiltViewModel()
 ) {
     val gastosFiltrados by viewModel.gastosFiltrados.collectAsStateWithLifecycle()
-    val totalFiltrado by viewModel.totalFiltrado.collectAsStateWithLifecycle()
+    val totalesFiltrados by viewModel.totalesFiltrados.collectAsStateWithLifecycle()
     val cantidadFiltrada by viewModel.cantidadFiltrada.collectAsStateWithLifecycle()
     val filtroActivo by viewModel.filtroActivo.collectAsStateWithLifecycle()
     val busqueda by viewModel.busqueda.collectAsStateWithLifecycle()
@@ -86,7 +89,7 @@ fun HistorialScreen(
         containerColor = FondoPrincipal,
         bottomBar = {
             Column {
-                ResumenFlotante(cantidad = cantidadFiltrada, total = totalFiltrado)
+                ResumenFlotante(cantidad = cantidadFiltrada, totales = totalesFiltrados)
                 OrdenARSBottomBar(RutasOrdenARS.HISTORIAL, onNavegar)
             }
         }
@@ -99,7 +102,7 @@ fun HistorialScreen(
             Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
                 Text("Historial", style = MaterialTheme.typography.headlineMedium, color = TextoPrimario)
                 Text(
-                    text = "${formatearMonto(totalFiltrado)} en $cantidadFiltrada gastos",
+                    text = "${formatearTotales(totalesFiltrados)} en $cantidadFiltrada gastos",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextoSecundario
                 )
@@ -127,7 +130,8 @@ fun HistorialScreen(
                             FilaGastoHistorial(
                                 gasto = gasto,
                                 categoria = categorias.find { it.nombre == gasto.categoria },
-                                porcentajePresupuesto = porcentajePresupuesto[gasto.categoria],
+                                porcentajePresupuesto = porcentajePresupuesto[gasto.categoria]
+                                    .takeIf { gasto.moneda == Moneda.ARS },
                                 onClick = { onGastoClick(gasto) },
                                 onEliminar = { viewModel.eliminarGasto(gasto) }
                             )
@@ -319,7 +323,7 @@ private fun FilaGastoHistorial(
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = formatearMonto(gasto.monto),
+                    text = formatearMonto(gasto.monto, gasto.moneda),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Bold,
                     color = Alerta
@@ -355,7 +359,7 @@ private fun EstadoVacio(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ResumenFlotante(cantidad: Int, total: Double) {
+private fun ResumenFlotante(cantidad: Int, totales: Map<Moneda, Double>) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -373,10 +377,12 @@ private fun ResumenFlotante(cantidad: Int, total: Double) {
             color = TextoSecundario
         )
         Text(
-            text = formatearMonto(total),
+            text = formatearTotales(totales),
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Bold,
-            color = TextoPrimario
+            color = TextoPrimario,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f).padding(start = 12.dp)
         )
     }
 }

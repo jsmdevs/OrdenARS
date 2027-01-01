@@ -9,6 +9,8 @@ import com.calvimonti.ordenars.data.repository.PresupuestoRepository
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.GastoPorCategoria
+import com.calvimonti.ordenars.domain.model.Moneda
+import com.calvimonti.ordenars.domain.model.soloEnPesos
 import com.calvimonti.ordenars.domain.usecase.VerificarAlertaPresupuestoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Calendar
@@ -60,11 +62,13 @@ class DetalleGastoViewModel @Inject constructor(
         gastoRepository.obtenerPorMes(mesActual, anioActual)
     ) { gastoActual, categoriaActual, presupuestos, gastosDelMes ->
         val nombreCategoria = gastoActual?.categoria ?: return@combine null
+        if (gastoActual.moneda != Moneda.ARS) return@combine null // los presupuestos son en pesos
         val categoriaResuelta = categoriaActual ?: return@combine null
         val presupuesto = presupuestos
             .find { it.categoria == nombreCategoria && it.montoMaximo > 0 }
             ?: return@combine null
         val gastado = gastosDelMes
+            .soloEnPesos()
             .filter { it.categoria == nombreCategoria }
             .sumOf { it.monto }
         GastoPorCategoria(

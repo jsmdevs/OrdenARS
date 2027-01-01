@@ -8,7 +8,11 @@ import com.calvimonti.ordenars.data.repository.PresupuestoRepository
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.GastoPorCategoria
-import com.calvimonti.ordenars.domain.model.ResumenCategoria
+import com.calvimonti.ordenars.domain.model.Moneda
+import com.calvimonti.ordenars.domain.model.ResumenMoneda
+import com.calvimonti.ordenars.domain.model.resumirPorMoneda
+import com.calvimonti.ordenars.domain.model.soloEnPesos
+import com.calvimonti.ordenars.domain.model.totalPorMoneda
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Calendar
 import javax.inject.Inject
@@ -38,16 +42,16 @@ class DashboardViewModel @Inject constructor(
 
     private val gastosDelMes = gastoRepository.obtenerPorMes(mes, anio)
 
-    val totalMesActual: StateFlow<Double> = gastosDelMes
-        .map { gastos -> gastos.sumOf { it.monto } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0.0)
+    val totalesMesActual: StateFlow<Map<Moneda, Double>> = gastosDelMes
+        .map { gastos -> gastos.totalPorMoneda() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val gastosPorCategoria: StateFlow<List<GastoPorCategoria>> = combine(
         gastosDelMes,
         categoriaRepository.obtenerTodas(),
         presupuestoRepository.obtenerPorMes(mes, anio)
     ) { gastos, categorias, presupuestos ->
-        val gastadoPorCategoria = gastos.groupBy { it.categoria }
+        val gastadoPorCategoria = gastos.soloEnPesos().groupBy { it.categoria }
             .mapValues { (_, gastosDeCategoria) -> gastosDeCategoria.sumOf { it.monto } }
 
         // Esta sección es de PRESUPUESTOS: solo entran categorías con un
@@ -68,23 +72,16 @@ class DashboardViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
-     * Gasto del mes por categoría, de mayor a menor, para el gráfico de torta
-     * del Dashboard. A diferencia de [gastosPorCategoria] (que es la sección de
+     * Gasto del mes por moneda y categoría, para el gráfico de torta del
+     * Dashboard. A diferencia de [gastosPorCategoria] (que es la sección de
      * presupuestos), acá entran TODAS las categorías con gasto, tengan o no
      * presupuesto. El detalle completo (torta + barras) está en Estadísticas.
      */
-    val resumenPorCategoria: StateFlow<List<ResumenCategoria>> = combine(
+    val resumenPorMoneda: StateFlow<List<ResumenMoneda>> = combine(
         gastosDelMes,
-        categoriaRepository.obtenerTodas()
-    ) { gastos, categorias ->
-        gastos.groupBy { it.categoria }
-            .mapNotNull { (nombreCategoria, gastosDeCategoria) ->
-                val categoria = categorias.find { it.nombre == nombreCategoria }
-                    ?: return@mapNotNull null
-                ResumenCategoria(categoria, gastosDeCategoria.sumOf { it.monto })
-            }
-            .sortedByDescending { it.monto }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        categoriaRepository.obtenerTodas(),
+        ::resumirPorMoneda
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val ultimosGastos: StateFlow<List<Gasto>> = gastoRepository.obtenerTodos()
         .map { gastos -> gastos.take(5) }
@@ -99,7 +96,7 @@ class DashboardViewModel @Inject constructor(
         presupuestoRepository.obtenerPorMes(mes, anio),
         gastosDelMes
     ) { presupuestos, gastos ->
-        val gastadoPorCategoria = gastos.groupBy { it.categoria }
+        val gastadoPorCategoria = gastos.soloEnPesos().groupBy { it.categoria }
             .mapValues { (_, lista) -> lista.sumOf { it.monto } }
         presupuestos
             .filter { it.montoMaximo > 0 }

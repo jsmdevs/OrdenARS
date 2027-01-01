@@ -4,14 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
-import com.calvimonti.ordenars.domain.model.ResumenCategoria
+import com.calvimonti.ordenars.domain.model.ResumenMoneda
+import com.calvimonti.ordenars.domain.model.resumirPorMoneda
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Calendar
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 private val NOMBRES_MESES = listOf(
@@ -32,23 +32,12 @@ class EstadisticasViewModel @Inject constructor(
     val tituloPeriodo: String = "${NOMBRES_MESES[calendario.get(Calendar.MONTH)]} $anio"
 
     /**
-     * Gasto total del mes por categoría, de mayor a menor. Entran solo las
-     * categorías que tienen al menos un gasto este mes (no las que están en 0).
+     * Gasto del mes por moneda y, dentro de cada una, por categoría de mayor a
+     * menor. Entran solo las monedas y categorías con algún gasto este mes.
      */
-    val resumenPorCategoria: StateFlow<List<ResumenCategoria>> = combine(
+    val resumenPorMoneda: StateFlow<List<ResumenMoneda>> = combine(
         gastoRepository.obtenerPorMes(mes, anio),
-        categoriaRepository.obtenerTodas()
-    ) { gastos, categorias ->
-        gastos.groupBy { it.categoria }
-            .mapNotNull { (nombreCategoria, gastosDeCategoria) ->
-                val categoria = categorias.find { it.nombre == nombreCategoria }
-                    ?: return@mapNotNull null
-                ResumenCategoria(categoria, gastosDeCategoria.sumOf { it.monto })
-            }
-            .sortedByDescending { it.monto }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    val total: StateFlow<Double> = resumenPorCategoria
-        .map { lista -> lista.sumOf { it.monto } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0.0)
+        categoriaRepository.obtenerTodas(),
+        ::resumirPorMoneda
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 }

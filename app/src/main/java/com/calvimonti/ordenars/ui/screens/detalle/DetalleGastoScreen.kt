@@ -100,7 +100,7 @@ fun DetalleGastoScreen(
                 .padding(20.dp)
         ) {
             Text(
-                text = formatearMonto(gastoActual.monto),
+                text = formatearMonto(gastoActual.monto, gastoActual.moneda, centavosEnPesos = true),
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Bold,
                 color = Alerta

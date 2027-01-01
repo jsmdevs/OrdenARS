@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.calvimonti.ordenars.domain.model.ResumenMoneda
 import com.calvimonti.ordenars.ui.components.GraficoBarras
 import com.calvimonti.ordenars.ui.components.GraficoTorta
 import com.calvimonti.ordenars.ui.components.RebanadaGrafico
@@ -49,24 +50,14 @@ fun EstadisticasScreen(
     onVolver: () -> Unit = {},
     viewModel: EstadisticasViewModel = hiltViewModel()
 ) {
-    val resumen by viewModel.resumenPorCategoria.collectAsStateWithLifecycle()
-    val total by viewModel.total.collectAsStateWithLifecycle()
-
-    val rebanadas = resumen.map { item ->
-        RebanadaGrafico(
-            etiqueta = item.categoria.nombre,
-            valor = item.monto,
-            color = colorDesdeHex(item.categoria.color),
-            icono = item.categoria.icono
-        )
-    }
+    val resumenPorMoneda by viewModel.resumenPorMoneda.collectAsStateWithLifecycle()
 
     Scaffold(
         modifier = modifier,
         containerColor = FondoPrincipal,
         topBar = { EncabezadoEstadisticas(onVolver = onVolver) }
     ) { padding ->
-        if (rebanadas.isEmpty()) {
+        if (resumenPorMoneda.isEmpty()) {
             EstadoVacio(modifier = Modifier.fillMaxSize().padding(padding))
             return@Scaffold
         }
@@ -79,36 +70,51 @@ fun EstadisticasScreen(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            Column {
-                Text(
-                    viewModel.tituloPeriodo,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextoSecundario
-                )
-                Text(
-                    formatearMonto(total),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = TextoPrimario
-                )
-                Text(
-                    "gastado en total este mes",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextoSecundario
-                )
-            }
+            Text(
+                viewModel.tituloPeriodo,
+                style = MaterialTheme.typography.bodySmall,
+                color = TextoSecundario
+            )
+            resumenPorMoneda.forEach { resumen -> SeccionMoneda(resumen) }
+        }
+    }
+}
 
-            TarjetaGrafico(titulo = "Distribución por categoría") {
-                GraficoTorta(
-                    datos = rebanadas,
-                    modifier = Modifier.fillMaxWidth(),
-                    tamanoDona = 160.dp
-                )
-            }
+@Composable
+private fun SeccionMoneda(resumen: ResumenMoneda) {
+    val rebanadas = resumen.categorias.map { item ->
+        RebanadaGrafico(
+            etiqueta = item.categoria.nombre,
+            valor = item.monto,
+            color = colorDesdeHex(item.categoria.color),
+            icono = item.categoria.icono
+        )
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        Column {
+            Text(
+                formatearMonto(resumen.total, resumen.moneda),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = TextoPrimario
+            )
+            Text(
+                "gastado este mes en ${resumen.moneda.nombre.lowercase()}",
+                style = MaterialTheme.typography.bodySmall,
+                color = TextoSecundario
+            )
+        }
 
-            TarjetaGrafico(titulo = "Cuánto en cada una") {
-                GraficoBarras(datos = rebanadas, modifier = Modifier.fillMaxWidth())
-            }
+        TarjetaGrafico(titulo = "Distribución por categoría") {
+            GraficoTorta(
+                datos = rebanadas,
+                modifier = Modifier.fillMaxWidth(),
+                tamanoDona = 160.dp
+            )
+        }
+
+        TarjetaGrafico(titulo = "Cuánto en cada una") {
+            GraficoBarras(datos = rebanadas, modifier = Modifier.fillMaxWidth(), moneda = resumen.moneda)
         }
     }
 }

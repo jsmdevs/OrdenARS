@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.GastoPorCategoria
+import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
 import com.calvimonti.ordenars.ui.components.AvisoPresupuesto
 import com.calvimonti.ordenars.ui.components.CategoriaChip
@@ -52,6 +53,7 @@ import com.calvimonti.ordenars.ui.components.PuntoEstadoPresupuesto
 import com.calvimonti.ordenars.ui.components.RebanadaGrafico
 import com.calvimonti.ordenars.ui.components.SeccionTitulo
 import com.calvimonti.ordenars.ui.components.formatearMonto
+import com.calvimonti.ordenars.ui.components.formatearTotales
 import com.calvimonti.ordenars.ui.navigation.OrdenARSBottomBar
 import com.calvimonti.ordenars.ui.navigation.RutasOrdenARS
 import com.calvimonti.ordenars.ui.theme.Advertencia
@@ -79,9 +81,9 @@ fun DashboardScreen(
     onClickConfiguracion: () -> Unit = {},
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
-    val totalMesActual by viewModel.totalMesActual.collectAsStateWithLifecycle()
+    val totalesMesActual by viewModel.totalesMesActual.collectAsStateWithLifecycle()
     val gastosPorCategoria by viewModel.gastosPorCategoria.collectAsStateWithLifecycle()
-    val resumenPorCategoria by viewModel.resumenPorCategoria.collectAsStateWithLifecycle()
+    val resumenPorMoneda by viewModel.resumenPorMoneda.collectAsStateWithLifecycle()
     val ultimosGastos by viewModel.ultimosGastos.collectAsStateWithLifecycle()
     val categorias by viewModel.categorias.collectAsStateWithLifecycle()
     val categoriaPorNombre = remember(categorias) { categorias.associateBy { it.nombre } }
@@ -102,19 +104,25 @@ fun DashboardScreen(
         ) {
             item { EncabezadoDashboard(onClickConfiguracion) }
 
-            item { CardTotalMes(total = totalMesActual, mes = viewModel.mesActual) }
+            item { CardTotalMes(totales = totalesMesActual, mes = viewModel.mesActual) }
 
-            if (resumenPorCategoria.isNotEmpty()) {
+            // Una torta no puede mezclar monedas: acá va la primera (pesos, si
+            // hay) y el resto se ve en Estadísticas.
+            resumenPorMoneda.firstOrNull()?.let { resumenMoneda ->
                 item {
                     SeccionTitulo(
-                        titulo = "Gastos por categoría",
+                        titulo = if (resumenMoneda.moneda == Moneda.ARS) {
+                            "Gastos por categoría"
+                        } else {
+                            "Gastos en ${resumenMoneda.moneda.nombre.lowercase()}"
+                        },
                         textoAccion = "Ver todo",
                         onAccionClick = onVerEstadisticas
                     )
                 }
                 item {
                     GraficoTorta(
-                        datos = resumenPorCategoria.map { resumen ->
+                        datos = resumenMoneda.categorias.map { resumen ->
                             RebanadaGrafico(
                                 etiqueta = resumen.categoria.nombre,
                                 valor = resumen.monto,
@@ -171,6 +179,7 @@ fun DashboardScreen(
                         gasto = gasto,
                         categoria = categoriaPorNombre[gasto.categoria],
                         porcentajePresupuesto = porcentajePresupuesto[gasto.categoria]
+                            .takeIf { gasto.moneda == Moneda.ARS }
                     )
                 }
             }
@@ -200,7 +209,9 @@ private fun EncabezadoDashboard(onClickConfiguracion: () -> Unit) {
 }
 
 @Composable
-private fun CardTotalMes(total: Double, mes: String) {
+private fun CardTotalMes(totales: Map<Moneda, Double>, mes: String) {
+    val total = totales[Moneda.ARS] ?: 0.0
+    val otrasMonedas = totales - Moneda.ARS
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -230,6 +241,14 @@ private fun CardTotalMes(total: Double, mes: String) {
                 fontWeight = FontWeight.Bold,
                 color = TextoPrimario
             )
+            if (otrasMonedas.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "y además ${formatearTotales(otrasMonedas)}",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = TextoPrimario
+                )
+            }
             Spacer(Modifier.height(20.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -358,7 +377,7 @@ private fun FilaGasto(gasto: Gasto, categoria: Categoria?, porcentajePresupuesto
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                text = formatearMonto(gasto.monto),
+                text = formatearMonto(gasto.monto, gasto.moneda),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = Alerta

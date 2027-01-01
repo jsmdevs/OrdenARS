@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.ui.theme.Advertencia
 import com.calvimonti.ordenars.ui.theme.Alerta
 import com.calvimonti.ordenars.ui.theme.BorderSutil
@@ -63,7 +64,30 @@ private val formatoPesos: NumberFormat by lazy {
     }
 }
 
-fun formatearMonto(monto: Double): String = "$${formatoPesos.format(monto)}"
+private val formatoConCentavos: NumberFormat by lazy {
+    NumberFormat.getNumberInstance(Locale("es", "AR")).apply {
+        minimumFractionDigits = 2
+        maximumFractionDigits = 2
+    }
+}
+
+/** Los pesos van sin centavos, salvo que se pidan; dólares y euros, siempre con dos decimales. */
+fun formatearMonto(monto: Double, moneda: Moneda = Moneda.ARS, centavosEnPesos: Boolean = false): String {
+    val formato = if (moneda == Moneda.ARS && !(centavosEnPesos && monto % 1.0 != 0.0)) {
+        formatoPesos
+    } else {
+        formatoConCentavos
+    }
+    return moneda.simbolo + formato.format(monto)
+}
+
+/** "$1.500 · US$10,50": un total por moneda, sin sumarlas entre sí. */
+fun formatearTotales(totales: Map<Moneda, Double>): String =
+    if (totales.isEmpty()) {
+        formatearMonto(0.0)
+    } else {
+        totales.entries.joinToString(" · ") { (moneda, total) -> formatearMonto(total, moneda) }
+    }
 
 /**
  * Color "semáforo" según cuánto de un presupuesto está usado, con los mismos

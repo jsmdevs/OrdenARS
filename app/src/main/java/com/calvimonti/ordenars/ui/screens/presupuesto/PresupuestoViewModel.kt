@@ -8,6 +8,7 @@ import com.calvimonti.ordenars.data.repository.PresupuestoRepository
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Presupuesto
 import com.calvimonti.ordenars.domain.model.PresupuestoConGasto
+import com.calvimonti.ordenars.domain.model.soloEnPesos
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Calendar
 import javax.inject.Inject
@@ -50,7 +51,7 @@ class PresupuestoViewModel @Inject constructor(
             PresupuestoConGasto(
                 categoria = categoria,
                 montoMaximo = presupuesto.montoMaximo,
-                montoGastado = gastos.filter { it.categoria == presupuesto.categoria }.sumOf { it.monto }
+                montoGastado = gastos.soloEnPesos().filter { it.categoria == presupuesto.categoria }.sumOf { it.monto }
             )
         }.sortedByDescending { it.porcentajeUsado }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

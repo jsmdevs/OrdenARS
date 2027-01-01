@@ -55,6 +55,11 @@ class OrdenARSNotificationListener : NotificationListenerService() {
         if (NotificationParser.esRechazo(titulo, texto)) return
 
         val gastoDetectado = NotificationParser.parsearNotificacion(titulo, texto)
+            ?: if (sbn.packageName == PAQUETE_ASTROPAY) {
+                NotificationParser.parsearTuCompra(titulo, texto)
+            } else {
+                null
+            }
         if (gastoDetectado != null) {
             scopeServicio.launch {
                 val habilitada = preferenciasRepository.billeteraHabilitada(sbn.packageName).first()
@@ -69,7 +74,8 @@ class OrdenARSNotificationListener : NotificationListenerService() {
                         fecha = sbn.postTime,
                         origen = OrigenGasto.NOTIFICACION,
                         nombreBilletera = nombreBilletera,
-                        textoOriginal = textoCompleto
+                        textoOriginal = textoCompleto,
+                        moneda = gastoDetectado.moneda
                     )
                 )
                 verificarAlertaPresupuestoUseCase(categoria)
@@ -95,6 +101,8 @@ class OrdenARSNotificationListener : NotificationListenerService() {
     }
 
     companion object {
+        private const val PAQUETE_ASTROPAY = "com.astropaycard.android"
+
         // Package names verificados contra Play Store.
         val BILLETERAS_CONOCIDAS = mapOf(
             // Billeteras y bancos con presencia fuerte en Argentina
@@ -119,6 +127,7 @@ class OrdenARSNotificationListener : NotificationListenerService() {
             "com.dolarapp" to "DolarApp",
             "com.dukascopy.swissbank" to "Dukascopy",
             "com.azc.azcoiner" to "AZCoiner",
+            PAQUETE_ASTROPAY to "AstroPay",
             // Otras formas de pago / transferencias
             "com.global66.cards" to "Global66",
             "com.transferwise.android" to "Wise",

@@ -8,7 +8,8 @@ data class Gasto(
     val fecha: Long,
     val origen: OrigenGasto,
     val nombreBilletera: String = "",
-    val textoOriginal: String = ""
+    val textoOriginal: String = "",
+    val moneda: Moneda = Moneda.ARS
 )
 
 enum class OrigenGasto {

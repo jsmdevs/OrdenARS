@@ -1,5 +1,6 @@
 package com.calvimonti.ordenars.service
 
+import com.calvimonti.ordenars.domain.model.Moneda
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -99,6 +100,78 @@ class NotificationParserTest {
         assertNull(NotificationParser.parsearNotificacion("Mercado Pago", "Tu saldo es \$12.000"))
     }
 
+    // --- monedas ---------------------------------------------------------------
+
+    @Test
+    fun `reconoce la moneda antes o despues del monto`() {
+        mapOf(
+            "US\$10,50" to Moneda.USD,
+            "US\$ 10.50" to Moneda.USD,
+            "US\$\u00A010,50" to Moneda.USD,
+            "U\$S 10,50" to Moneda.USD,
+            "u\$d 10,50" to Moneda.USD,
+            "USD 10.50" to Moneda.USD,
+            "10.50 USDC" to Moneda.USD,
+            "10,50 dólares" to Moneda.USD,
+            "\$10.50 USD" to Moneda.USD,
+            "€10,50" to Moneda.EUR,
+            "10.50 €" to Moneda.EUR,
+            "EUR 10,50" to Moneda.EUR,
+            "10,50 euros" to Moneda.EUR,
+            "\$10,50" to Moneda.ARS,
+            "ARS 10.50" to Moneda.ARS,
+            "10,50 pesos" to Moneda.ARS,
+            "10,50" to Moneda.ARS,
+        ).forEach { (monto, moneda) ->
+            assertEquals(monto, GastoDetectado(10.5, "Steam", moneda), NotificationParser.parsear("Pagaste $monto en Steam"))
+        }
+    }
+
+    @Test
+    fun `una moneda desconocida no se guarda como pesos`() {
+        assertNull(NotificationParser.parsear("Pagaste R\$ 10 en Uber"))
+        assertNull(NotificationParser.parsear("Pagaste 10 GBP en Uber"))
+    }
+
+    @Test
+    fun `distingue separador de miles y de decimales`() {
+        mapOf(
+            "2.0" to 2.0,
+            "10.50" to 10.5,
+            "1.500" to 1500.0,
+            "1,500" to 1500.0,
+            "1,500.50" to 1500.5,
+            "1.500,50" to 1500.5,
+            "1,234,567.89" to 1234567.89,
+            "0.125" to 0.125,
+        ).forEach { (texto, monto) ->
+            assertEquals(texto, monto, NotificationParser.parsear("Pagaste USD $texto en Steam")!!.monto, 0.0001)
+        }
+    }
+
+    // --- parsearTuCompra (AstroPay; aprobada supuesta, falta un aviso real) ----
+
+    @Test
+    fun `tu compra de AstroPay extrae monto, moneda y comercio`() {
+        listOf(
+            "Tu compra de 2.0 EUR en TIENDA* ENE.2026 fue aprobada.",
+            "Tu compra de 2.0 EUR en TIENDA* ENE.2026. Saldo disponible: 5 EUR",
+            "Tu compra de 2.0 EUR en TIENDA* ENE.2026",
+        ).forEach {
+            assertEquals(it, GastoDetectado(2.0, "TIENDA* ENE.2026", Moneda.EUR), NotificationParser.parsearTuCompra("Compra", it))
+        }
+    }
+
+    @Test
+    fun `tu compra ignora cancelaciones, promos y montos sin moneda`() {
+        listOf(
+            "Tu compra de 2.0 EUR en TIENDA fue cancelada",
+            "Tu compra de 2.0 EUR en TIENDA está en proceso",
+            "20% de descuento en tu compra de \$5.000 en TIENDA",
+            "Tu compra de 3 en TIENDA",
+        ).forEach { assertNull(it, NotificationParser.parsearTuCompra("AstroPay", it)) }
+    }
+
     // --- esRechazo (textos de ejemplo, no de notificaciones reales) ----------
 
     @Test
@@ -110,6 +183,7 @@ class NotificationParserTest {
             "Mercado Pago" to "Tu banco rechazó el pago de \$2.000 en Uber.",
             "EL BANCO RECHAZÓ TU COMPRA" to "",
             "Rechazamos tu pago" to "",
+            "Rechazo por fondos insuficientes" to "Tu compra de 2.0 EUR en TIENDA* ENE.2026 fue rechazada.",
             "Aviso de rechazo" to "",
             "Compra denegada" to "",
             "Pago declinado" to "",

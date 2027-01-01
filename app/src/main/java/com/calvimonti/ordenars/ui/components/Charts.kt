@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.ui.theme.FondoSecundario
 import com.calvimonti.ordenars.ui.theme.TextoPrimario
 import com.calvimonti.ordenars.ui.theme.TextoSecundario
@@ -152,7 +153,8 @@ fun GraficoTorta(
 @Composable
 fun GraficoBarras(
     datos: List<RebanadaGrafico>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    moneda: Moneda = Moneda.ARS
 ) {
     val maximo = datos.maxOfOrNull { it.valor } ?: 0.0
     if (datos.isEmpty() || maximo <= 0.0) return
@@ -178,7 +180,7 @@ fun GraficoBarras(
                         color = TextoPrimario
                     )
                     Text(
-                        text = formatearMonto(rebanada.valor),
+                        text = formatearMonto(rebanada.valor, moneda),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = TextoPrimario

@@ -1,5 +1,6 @@
 package com.calvimonti.ordenars.data.local
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.calvimonti.ordenars.data.local.dao.CategoriaDao
@@ -11,8 +12,11 @@ import com.calvimonti.ordenars.data.local.entity.PresupuestoEntity
 
 @Database(
     entities = [GastoEntity::class, CategoriaEntity::class, PresupuestoEntity::class],
-    version = 1,
-    exportSchema = true
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2) // agrega gastos.moneda
+    ]
 )
 abstract class OrdenARSDatabase : RoomDatabase() {
 

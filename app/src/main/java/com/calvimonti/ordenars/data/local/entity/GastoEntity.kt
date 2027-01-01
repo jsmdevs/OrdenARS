@@ -1,5 +1,6 @@
 package com.calvimonti.ordenars.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -16,5 +17,7 @@ data class GastoEntity(
     val fecha: Long, // timestamp en milisegundos
     val origen: String, // "MANUAL" o "NOTIFICACION"
     val nombreBilletera: String = "", // "Personal Pay", "Naranja X", etc.
-    val textoOriginal: String = "" // texto crudo de la notificación
+    val textoOriginal: String = "", // texto crudo de la notificación
+    // "ARS", "USD" o "EUR". El default deja en pesos los gastos de la versión 1.
+    @ColumnInfo(defaultValue = "ARS") val moneda: String = "ARS"
 )
