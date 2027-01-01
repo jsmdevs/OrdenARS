@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.calvimonti.ordenars.domain.model.Categoria
+import com.calvimonti.ordenars.domain.model.Comercio
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.diceElComercio
 import com.calvimonti.ordenars.domain.usecase.EdicionDeGasto
@@ -54,6 +55,7 @@ import com.calvimonti.ordenars.ui.components.SelectorCategoria
 import com.calvimonti.ordenars.ui.components.SelectorTipo
 import com.calvimonti.ordenars.ui.components.coloresDeCampo
 import com.calvimonti.ordenars.ui.components.coloresDeSwitch
+import com.calvimonti.ordenars.ui.components.logoIncluidoDe
 import com.calvimonti.ordenars.ui.components.prepararLogo
 import com.calvimonti.ordenars.ui.theme.Alerta
 import com.calvimonti.ordenars.ui.theme.FondoPrincipal
@@ -145,7 +147,13 @@ internal fun EditarGastoScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                IconoDeGasto(logo = logo, categoria = categorias.find { it.nombre == categoriaElegida }, tamano = 56.dp)
+                // El incluido cambia mientras se escribe el nombre.
+                IconoDeGasto(
+                    logo = logo,
+                    incluido = logoIncluidoDe(gasto.copy(categoria = categoriaElegida), Comercio("", nombre)),
+                    categoria = categorias.find { it.nombre == categoriaElegida },
+                    tamano = 56.dp
+                )
                 TextField(
                     value = nombre,
                     onValueChange = { nombre = it },

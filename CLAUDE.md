@@ -37,6 +37,8 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
   `claveDeConsumo()`. Un pago sin comercio se guarda como `SIN_COMERCIO` y su nombre vale solo para ese gasto.
 - `ui/components/Logos.kt`: logos de las billeteras (`res/drawable-nodpi/billetera_*`), por nombre. Una billetera nueva
   necesita el suyo. `PrepararLogo.kt` achica la imagen elegida.
+- `ui/components/LogosDeComercios.kt`: logos que trae la app para comercios conocidos (`comercio_*`). Gana el que eligió el
+  usuario. El orden de la lista importa: lo específico va antes que la marca ("Google One" antes que "Google").
 - `ui/theme/Color.kt`: colores por tema (claro y oscuro). Se usan solo dentro de un composable. Lo que va sobre `Primario`
   se pinta con `SobrePrimario`. Un color nuevo de categoría necesita su tono para cada tema en `TONOS_DE_CATEGORIA`.
 - `ui/components/Iconos.kt`: íconos de línea. Las categorías de fábrica se guardan con su emoji y se muestran con su ícono;

@@ -119,6 +119,7 @@ pendientes · ⬜ no implementado.
 | RF-30 | Al tocar un gasto se abre una pantalla de detalle con monto, descripción, categoría, fecha completa y origen; si el gasto vino de una notificación, muestra además la billetera y el texto original. | ✅ |
 | RF-31 | Desde la edición de un gasto, el usuario puede eliminarlo con confirmación previa. | ✅ |
 | RF-31b | Desde la edición de un gasto, el usuario puede ponerle nombre y logo al comercio; valen para todos sus gastos y entran en la copia de seguridad. | ✅ |
+| RF-31c | La app trae el logo de 81 comercios conocidos y lo muestra sin que el usuario lo cargue; si el usuario elige otro, se usa el suyo. | ✅ |
 | RF-31d | Cada gasto es una suscripción o una compra única. El usuario lo marca al cargarlo o al editarlo, para ese solo o para todos los del comercio, y Estadísticas muestra cuánto se fue en cada tipo en el mes. | ✅ |
 
 ### 2.7 Presupuestos

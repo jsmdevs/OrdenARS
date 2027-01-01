@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,6 +51,7 @@ import com.calvimonti.ordenars.ui.components.MontoText
 import com.calvimonti.ordenars.ui.components.NOMBRES_DE_TIPOS
 import com.calvimonti.ordenars.ui.components.colorDePresupuesto
 import com.calvimonti.ordenars.ui.components.formatearMonto
+import com.calvimonti.ordenars.ui.components.logoIncluidoDe
 import com.calvimonti.ordenars.ui.theme.BorderSutil
 import com.calvimonti.ordenars.ui.theme.FondoCard
 import com.calvimonti.ordenars.ui.theme.FondoPrincipal
@@ -131,8 +133,9 @@ fun DetalleGastoScreen(
         ) {
             val comercio = comercios.de(gastoActual)
             val nombre = comercios.nombreDe(gastoActual)
+            val incluido = remember(gastoActual, comercio) { logoIncluidoDe(gastoActual, comercio) }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconoDeGasto(logo = comercio?.logo, categoria = categoria, tamano = 64.dp)
+                IconoDeGasto(logo = comercio?.logo, incluido = incluido, categoria = categoria, tamano = 64.dp)
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     MontoText(

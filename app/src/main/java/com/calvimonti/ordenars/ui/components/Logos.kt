@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -92,9 +94,19 @@ fun LogoBilletera(nombre: String, tamano: Dp) {
 
 internal fun tieneLogo(nombre: String): Boolean = logoDeBilletera(nombre) != null || nombre in OTROS_MEDIOS
 
-/** El logo del comercio o, si no tiene, el ícono de la categoría. */
+private val FORMA_DE_ICONO = RoundedCornerShape(percent = 30)
+
+// Para que un logo blanco no se pierda en el tema claro, ni uno negro en el oscuro.
+private val BORDE_DE_LOGO = Color(0x33888888)
+
+/** El logo que eligió el usuario, el que trae la app ([incluido]) o el ícono de la categoría. */
 @Composable
-fun IconoDeGasto(logo: ByteArray?, categoria: Categoria?, tamano: Dp = 40.dp) {
+fun IconoDeGasto(
+    logo: ByteArray?,
+    @DrawableRes incluido: Int?,
+    categoria: Categoria?,
+    tamano: Dp = 40.dp
+) {
     val imagen = remember(logo) {
         logo?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.asImageBitmap()
     }
@@ -108,10 +120,19 @@ fun IconoDeGasto(logo: ByteArray?, categoria: Categoria?, tamano: Dp = 40.dp) {
         )
         return
     }
+    if (incluido != null) {
+        Image(
+            painter = painterResource(incluido),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(tamano).clip(FORMA_DE_ICONO).border(1.dp, BORDE_DE_LOGO, FORMA_DE_ICONO)
+        )
+        return
+    }
     Box(
         modifier = Modifier
             .size(tamano)
-            .clip(RoundedCornerShape(percent = 30))
+            .clip(FORMA_DE_ICONO)
             .background(FondoCard),
         contentAlignment = Alignment.Center
     ) {
@@ -172,7 +193,8 @@ fun FilaGasto(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        IconoDeGasto(logo = comercio?.logo, categoria = categoria)
+        val incluido = remember(gasto, comercio) { logoIncluidoDe(gasto, comercio) }
+        IconoDeGasto(logo = comercio?.logo, incluido = incluido, categoria = categoria)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 nombre,
