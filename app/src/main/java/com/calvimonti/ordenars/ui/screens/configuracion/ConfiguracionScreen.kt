@@ -194,6 +194,8 @@ fun ConfiguracionScreen(
                 )
             }
 
+            seccionEjemplos(snackbarHostState)
+
             item { SeccionAcercaDe() }
         }
     }
@@ -248,7 +250,7 @@ fun ConfiguracionScreen(
 }
 
 @Composable
-private fun TituloSeccion(texto: String) {
+internal fun TituloSeccion(texto: String) {
     Text(
         text = texto.uppercase(),
         style = MaterialTheme.typography.bodySmall,
@@ -520,7 +522,7 @@ private fun SeccionDatos(
 }
 
 @Composable
-private fun FilaNavegable(
+internal fun FilaNavegable(
     icono: ImageVector,
     titulo: String,
     subtitulo: String? = null,

@@ -14,6 +14,7 @@ Este repo es público: no subir notificaciones reales con datos personales, clav
 
 - Simular un aviso en debug: `adb shell "cmd notification post -t AstroPay AstroPay-1 '3 USD en TIENDA.'"`.
   La etiqueta (`AstroPay-1`) elige la billetera; cambiar el número en cada aviso.
+- Consumos de ejemplo (solo debug): Configuración los carga y los borra. Están en `app/src/debug/.../EjemplosViewModel.kt`.
 
 ## Dónde está cada cosa
 
