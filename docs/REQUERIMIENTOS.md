@@ -72,7 +72,7 @@ pendientes · ⬜ no implementado.
 | ID | Requerimiento | Estado |
 |---|---|---|
 | RF-05 | La app escucha las notificaciones del sistema mediante un `NotificationListenerService`. | ✅ |
-| RF-06 | Solo procesa notificaciones de una lista conocida de billeteras/bancos argentinos (24 apps, con package names verificados). Ignora cualquier otra app. | ✅ |
+| RF-06 | Solo procesa notificaciones de una lista conocida de billeteras/bancos argentinos (23 apps, con package names verificados). Ignora cualquier otra app. | ✅ |
 | RF-07 | Ante una notificación con el patrón "Pagaste $<monto> en <comercio>", la app registra el gasto automáticamente, sin intervención del usuario. | ⚠️ (pipeline probado por simulación; falta un ejemplo real confirmado de una billetera que mande el monto en el texto) |
 | RF-08 | Ante una notificación de compra **sin monto** en el texto (p. ej. "Compraste en <comercio>"), la app emite una notificación propia ("Tocá para cargar el monto") que abre el formulario de carga con la categoría y la descripción ya precargadas. | ✅ (confirmado con notificaciones reales de Personal Pay) |
 | RF-09 | El gasto detectado guarda el texto original de la notificación y el nombre de la billetera de origen. | ✅ |
@@ -118,6 +118,7 @@ pendientes · ⬜ no implementado.
 | RF-29 | El usuario puede eliminar un gasto deslizándolo (swipe). | ✅ |
 | RF-30 | Al tocar un gasto se abre una pantalla de detalle con monto, descripción, categoría, fecha completa y origen; si el gasto vino de una notificación, muestra además la billetera y el texto original. | ✅ |
 | RF-31 | Desde el detalle, el usuario puede eliminar el gasto con confirmación previa. | ✅ |
+| RF-31b | Desde el detalle, el usuario puede ponerle nombre y logo al comercio; valen para todos sus gastos y entran en la copia de seguridad. | ✅ |
 
 ### 2.7 Presupuestos
 

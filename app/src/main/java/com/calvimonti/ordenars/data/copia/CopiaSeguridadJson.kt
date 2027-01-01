@@ -2,11 +2,14 @@ package com.calvimonti.ordenars.data.copia
 
 import com.calvimonti.ordenars.domain.model.ArchivoInvalidoException
 import com.calvimonti.ordenars.domain.model.Categoria
+import com.calvimonti.ordenars.domain.model.Comercio
 import com.calvimonti.ordenars.domain.model.CopiaSeguridad
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
 import com.calvimonti.ordenars.domain.model.Presupuesto
+import com.calvimonti.ordenars.domain.model.nombreActualDeBilletera
+import java.util.Base64
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -18,6 +21,9 @@ private const val VERSION = 1
 
 // Un color mal escrito haría fallar las pantallas que lo dibujan.
 private val COLOR_VALIDO = Regex("#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})")
+
+// Un logo de la app pesa menos de 50 KB. Uno enorme no entraría en la base.
+private const val LOGO_MAXIMO = 300_000
 
 fun escribirCopia(copia: CopiaSeguridad): String = JSONObject()
     .put("formato", FORMATO)
@@ -32,6 +38,7 @@ fun escribirCopia(copia: CopiaSeguridad): String = JSONObject()
             .put("origen", gasto.origen.name)
             .put("billetera", gasto.nombreBilletera)
             .put("textoOriginal", gasto.textoOriginal)
+            .put("comercio", gasto.comercio)
     })
     .put("categorias", copia.categorias.aJson { categoria ->
         JSONObject()
@@ -48,6 +55,12 @@ fun escribirCopia(copia: CopiaSeguridad): String = JSONObject()
             .put("anio", presupuesto.anio)
     })
     .put("categoriasRecordadas", JSONObject(copia.categoriasRecordadas))
+    .put("comercios", copia.comercios.aJson { comercio ->
+        JSONObject()
+            .put("clave", comercio.clave)
+            .put("nombre", comercio.nombre)
+            .apply { comercio.logo?.let { put("logo", Base64.getEncoder().encodeToString(it)) } }
+    })
     .apply {
         copia.configuracion?.let { configuracion ->
             put("configuracion", JSONObject()
@@ -80,6 +93,8 @@ fun leerCopia(texto: String): CopiaSeguridad {
             categoriasRecordadas = raiz.getJSONObject("categoriasRecordadas").let { recordadas ->
                 recordadas.keys().asSequence().associateWith { recordadas.getString(it) }
             },
+            // No están en las copias hechas antes de que existieran los logos.
+            comercios = raiz.optJSONArray("comercios")?.objetos().orEmpty().map { it.aComercio() },
             configuracion = raiz.optJSONObject("configuracion")?.let {
                 CopiaSeguridad.Configuracion(
                     nombrePropio = it.getString("nombrePropio"),
@@ -89,7 +104,7 @@ fun leerCopia(texto: String): CopiaSeguridad {
         )
     } catch (e: JSONException) {
         throw ArchivoInvalidoException("El archivo está dañado o incompleto")
-    } catch (e: IllegalArgumentException) { // moneda, origen o color desconocidos
+    } catch (e: IllegalArgumentException) { // moneda, origen, color o logo inválidos
         throw ArchivoInvalidoException("El archivo está dañado o incompleto")
     }
 }
@@ -101,9 +116,16 @@ private fun JSONObject.aGasto() = Gasto(
     categoria = getString("categoria"),
     fecha = getLong("fecha"),
     origen = OrigenGasto.valueOf(getString("origen")),
-    nombreBilletera = getString("billetera"),
-    textoOriginal = getString("textoOriginal")
+    nombreBilletera = nombreActualDeBilletera(getString("billetera")),
+    textoOriginal = getString("textoOriginal"),
+    comercio = optString("comercio")
 )
+
+private fun JSONObject.aComercio(): Comercio {
+    val logo = if (has("logo")) Base64.getDecoder().decode(getString("logo")) else null
+    require(logo == null || logo.size <= LOGO_MAXIMO)
+    return Comercio(getString("clave"), getString("nombre"), logo)
+}
 
 private fun JSONObject.aCategoria(): Categoria {
     val color = getString("color")

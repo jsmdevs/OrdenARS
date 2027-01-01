@@ -87,7 +87,7 @@ sequenceDiagram
 
 Puntos clave:
 
-- **Lista blanca de billeteras.** Solo se procesan notificaciones de 24 apps de
+- **Lista blanca de billeteras.** Solo se procesan notificaciones de 23 apps de
   billeteras/bancos argentinos con package names verificados contra Play Store
   (`BILLETERAS_CONOCIDAS`). Todo lo demás se descarta sin leerse.
 - **Parser conservador.** `NotificationParser` solo reconoce patrones
@@ -104,6 +104,8 @@ Puntos clave:
   la compra sin incluir el monto. En ese caso la app publica su propia
   notificación que abre *Agregar gasto* con la categoría y la descripción ya
   precargadas.
+- **Pago sin comercio.** "Pagaste $5.000" se guarda como "Sin comercio" para que el
+  usuario le ponga nombre. Solo si el aviso dice que el pago se hizo y en qué moneda.
 
 ---
 
@@ -137,10 +139,11 @@ palabra clave vacía se ignora.
 
 | Tabla | Clave primaria | Contenido |
 |---|---|---|
-| `gastos` | `id` autogenerado | monto, moneda (`ARS` / `USD` / `EUR`), descripción, categoría, fecha (epoch ms), origen (`MANUAL` / `NOTIFICACION`), billetera y texto original |
+| `gastos` | `id` autogenerado | monto, moneda (`ARS` / `USD` / `EUR`), descripción, categoría, fecha (epoch ms), origen (`MANUAL` / `NOTIFICACION`), billetera, texto original y nombre puesto a un gasto sin comercio |
 | `categorias` | `nombre` | ícono (emoji), color (hex) y palabras clave (JSON) |
 | `presupuestos` | `categoria` + `mes` + `anio` | monto máximo |
 | `categorias_recordadas` | `clave` (comercio o destinatario normalizado) | categoría que eligió el usuario |
+| `comercios` | `clave` (la misma) | nombre y logo (JPEG de 192 px) que eligió el usuario |
 
 El esquema se exporta a [`app/schemas/`](../app/schemas) y está versionado
 para poder escribir migraciones sin pérdida de datos.

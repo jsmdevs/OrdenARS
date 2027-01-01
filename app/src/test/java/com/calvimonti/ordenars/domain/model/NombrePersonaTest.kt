@@ -46,4 +46,20 @@ class NombrePersonaTest {
     fun `sin nombre cargado ninguna transferencia es propia`() {
         assertFalse(esNombrePropio("Martin Gomez", ""))
     }
+
+    @Test
+    fun `el nombre para mostrar no tiene codigos ni mayusculas de mas`() {
+        mapOf(
+            "GOOGLE*ONE 11M" to "Google One",
+            "Spotify P1B2C3D4E5" to "Spotify",
+            "TIENDA* ENE.2026" to "Tienda",
+            "YPF" to "YPF",
+            "McDonald's" to "McDonald's",
+            "INTERSERVER.NET" to "Interserver.net",
+            "Carrefour 123" to "Carrefour 123",
+            "ANA PEREZ" to "Ana Perez",
+            "8812345" to "8812345",
+            SIN_COMERCIO to SIN_COMERCIO,
+        ).forEach { (descripcion, esperado) -> assertEquals(descripcion, esperado, nombreLegible(descripcion)) }
+    }
 }

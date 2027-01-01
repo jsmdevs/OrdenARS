@@ -4,6 +4,7 @@ import com.calvimonti.ordenars.domain.model.ArchivoInvalidoException
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
+import com.calvimonti.ordenars.domain.model.nombreActualDeBilletera
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -53,7 +54,7 @@ fun leerCsv(texto: String): List<Gasto> {
                 categoria = campos[3],
                 descripcion = campos[4],
                 origen = OrigenGasto.valueOf(campos[5]),
-                nombreBilletera = campos[6].trim()
+                nombreBilletera = nombreActualDeBilletera(campos[6].trim())
             )
         } catch (e: ParseException) {
             throw lineaInvalida(indice)

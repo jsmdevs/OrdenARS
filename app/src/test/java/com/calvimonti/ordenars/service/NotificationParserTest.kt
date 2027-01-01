@@ -251,4 +251,38 @@ class NotificationParserTest {
         assertNull(NotificationParser.parsearCompraSinMonto("Compraste en "))
         assertNull(NotificationParser.parsearCompraSinMonto("Compraste en !"))
     }
+
+    // --- parsearPagoSinComercio --------------------------------------------------
+
+    private fun sinComercio(titulo: String, texto: String = "") = NotificationParser.parsearPagoSinComercio(titulo, texto)
+
+    @Test
+    fun `un pago que no dice el comercio queda sin comercio`() {
+        listOf(
+            "Pagaste \$5.000" to "",
+            "¡Listo! Pagaste \$5.000,00." to "Con tu tarjeta",
+            "AstroPay" to "Tu compra de 5000 ARS fue aprobada.",
+            "Ualá" to "Compraste por \$5.000 con QR",
+        ).forEach { (titulo, texto) ->
+            assertEquals("$titulo | $texto", GastoDetectado(5000.0, "Sin comercio"), sinComercio(titulo, texto))
+        }
+        assertEquals(GastoDetectado(3.0, "Sin comercio", Moneda.USD), sinComercio("Pagaste 3 USD"))
+        assertEquals(GastoDetectado(900.0, "Farmacity"), sinComercio("Compraste en Farmacity", "Pagaste \$900"))
+    }
+
+    @Test
+    fun `no inventa pagos sin comercio`() {
+        listOf(
+            "Si pagaste \$5.000 este mes, participás",
+            "Pagaste 3 cuotas",
+            "Pagaste \$500 menos",
+            "Pagaste \$1.500 de menos",
+            "Pagaste \$0",
+            "Tu compra de \$5.000 tiene 20% de descuento",
+            "Tu compra de \$5.000 fue cancelada",
+            "Tu pago de \$5.000 vence mañana",
+            "Recibiste \$5.000",
+            "Ganá \$5.000 en tu próxima compra",
+        ).forEach { assertNull(it, sinComercio(it)) }
+    }
 }

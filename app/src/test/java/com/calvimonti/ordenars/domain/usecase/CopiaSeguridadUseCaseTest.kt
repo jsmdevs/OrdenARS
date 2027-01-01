@@ -4,23 +4,28 @@ import com.calvimonti.ordenars.data.Transaccion
 import com.calvimonti.ordenars.data.copia.escribirCsv
 import com.calvimonti.ordenars.data.repository.CategoriaRecordadaRepository
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
+import com.calvimonti.ordenars.data.repository.ComercioRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PreferenciasRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
 import com.calvimonti.ordenars.domain.model.ArchivoInvalidoException
 import com.calvimonti.ordenars.domain.model.Categoria
+import com.calvimonti.ordenars.domain.model.Comercio
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
 import com.calvimonti.ordenars.domain.model.Presupuesto
+import com.calvimonti.ordenars.domain.model.SIN_COMERCIO
 import com.calvimonti.ordenars.domain.usecase.CopiaSeguridadUseCase.Resultado
 import com.calvimonti.ordenars.fakes.FakeCategoriaDao
 import com.calvimonti.ordenars.fakes.FakeCategoriaRecordadaDao
+import com.calvimonti.ordenars.fakes.FakeComercioDao
 import com.calvimonti.ordenars.fakes.FakeDataStore
 import com.calvimonti.ordenars.fakes.FakeGastoDao
 import com.calvimonti.ordenars.fakes.FakePresupuestoDao
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -33,9 +38,10 @@ class CopiaSeguridadUseCaseTest {
         val categorias = CategoriaRepository(FakeCategoriaDao())
         val presupuestos = PresupuestoRepository(FakePresupuestoDao())
         val recordadas = CategoriaRecordadaRepository(FakeCategoriaRecordadaDao())
+        val comercios = ComercioRepository(FakeComercioDao())
         val preferencias = PreferenciasRepository(FakeDataStore())
         val copia = CopiaSeguridadUseCase(
-            gastos, categorias, presupuestos, recordadas, preferencias, Transaccion { it() }
+            gastos, categorias, presupuestos, recordadas, comercios, preferencias, Transaccion { it() }
         )
 
         suspend fun todosLosGastos() = gastos.obtenerTodos().first().map { it.copy(id = 0) }
@@ -57,6 +63,8 @@ class CopiaSeguridadUseCaseTest {
         listOf(compra, manual).forEach { gastos.insertar(it) }
         presupuestos.guardar(Presupuesto("Comida", 90000.0, 12, 2026))
         recordadas.recordar("Ana Perez", "Mascotas")
+        comercios.guardar(Comercio("cafe el nandu", "El Ñandú", LOGO))
+        comercios.guardar(Comercio("ana perez", "Ana"))
         preferencias.setNombrePropio("Martín Gómez")
         preferencias.setBilleteraHabilitada("com.brubank", false)
     }
@@ -72,6 +80,10 @@ class CopiaSeguridadUseCaseTest {
         assertEquals(viejo.categorias.obtenerTodas().first(), nuevo.categorias.obtenerTodas().first())
         assertEquals(viejo.presupuestos.obtenerTodos(), nuevo.presupuestos.obtenerTodos())
         assertEquals("Mascotas", nuevo.recordadas.obtener("ANA PEREZ"))
+        val comercios = nuevo.comercios.obtenerTodos().first()
+        assertEquals("El Ñandú", comercios.getValue("cafe el nandu").nombre)
+        assertArrayEquals(LOGO, comercios.getValue("cafe el nandu").logo)
+        assertEquals("Ana" to null, comercios.getValue("ana perez").let { it.nombre to it.logo })
         assertEquals("Martín Gómez", nuevo.preferencias.nombrePropio().first())
         assertEquals(setOf("com.brubank"), nuevo.preferencias.billeterasDeshabilitadas().first())
     }
@@ -85,6 +97,29 @@ class CopiaSeguridadUseCaseTest {
 
         assertEquals(Resultado(importados = 0, repetidos = 2), telefono.copia.importar(archivo))
         assertEquals(listOf("Salud", "Comida"), telefono.todosLosGastos().map { it.categoria })
+    }
+
+    @Test
+    fun `ponerle nombre a un gasto sin comercio no lo duplica al importar`() = runTest {
+        val sinComercio = manual.copy(descripcion = SIN_COMERCIO, origen = OrigenGasto.NOTIFICACION)
+        val telefono = Telefono().apply { gastos.insertar(sinComercio) }
+        val antes = telefono.copia.exportar()
+        val guardado = telefono.gastos.obtenerTodos().first().single()
+        telefono.gastos.insertar(guardado.copy(comercio = "Panadería"))
+
+        assertEquals(Resultado(importados = 0, repetidos = 1), telefono.copia.importar(antes))
+        val nuevo = Telefono().apply { copia.importar(telefono.copia.exportar()) }
+        assertEquals("Panadería", nuevo.todosLosGastos().single().comercio)
+    }
+
+    @Test
+    fun `lee una copia de antes de los logos y con el nombre viejo de ARQ`() = runTest {
+        val viejo = Telefono().apply { gastos.insertar(compra.copy(nombreBilletera = "ARQ")) }
+        val copia = viejo.copia.exportar().replace("\"ARQ\"", "\"DolarApp\"")
+            .replace(Regex("\"comercios\": \\[],?\\s*"), "").replace(Regex("\"comercio\": \"\",?\\s*"), "")
+        assertTrue(copia, "comercio" !in copia && "DolarApp" in copia)
+        assertEquals(Resultado(importados = 0, repetidos = 1), viejo.copia.importar(copia))
+        assertEquals("ARQ", Telefono().apply { this.copia.importar(copia) }.todosLosGastos().single().nombreBilletera)
     }
 
     @Test
@@ -131,6 +166,7 @@ class CopiaSeguridadUseCaseTest {
             bueno.take(bueno.length / 2) to "dañado",
             bueno.replace("\"USD\"", "\"XXX\"") to "dañado",
             bueno.replace("#112233", "rojo") to "dañado",
+            bueno.replace("AQIDBA==", "no es base64") to "dañado",
             bueno.replace("\"version\": 1", "\"version\": 2") to "más nueva",
             csv + "basura" to "línea 3",
             csv + "01/01/2027 10:00,NaN,ARS,Otros,a,MANUAL," to "línea 3",
@@ -144,5 +180,9 @@ class CopiaSeguridadUseCaseTest {
             }
             assertEquals(emptyList<Gasto>(), telefono.todosLosGastos())
         }
+    }
+
+    private companion object {
+        val LOGO = byteArrayOf(1, 2, 3, 4)
     }
 }

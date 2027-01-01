@@ -3,12 +3,15 @@ package com.calvimonti.ordenars.ui.screens.historial
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
+import com.calvimonti.ordenars.data.repository.ComercioRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.FiltroHistorial
+import com.calvimonti.ordenars.domain.model.Comercio
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.Moneda
+import com.calvimonti.ordenars.domain.model.nombreDe
 import com.calvimonti.ordenars.domain.model.soloEnPesos
 import com.calvimonti.ordenars.domain.model.totalPorMoneda
 import com.calvimonti.ordenars.domain.usecase.VerificarAlertaPresupuestoUseCase
@@ -31,6 +34,7 @@ import kotlinx.coroutines.launch
 class HistorialViewModel @Inject constructor(
     private val gastoRepository: GastoRepository,
     categoriaRepository: CategoriaRepository,
+    comercioRepository: ComercioRepository,
     presupuestoRepository: PresupuestoRepository,
     private val verificarAlertaPresupuestoUseCase: VerificarAlertaPresupuestoUseCase
 ) : ViewModel() {
@@ -44,6 +48,9 @@ class HistorialViewModel @Inject constructor(
 
     private val _busqueda = MutableStateFlow("")
     val busqueda: StateFlow<String> = _busqueda.asStateFlow()
+
+    val comercios: StateFlow<Map<String, Comercio>> = comercioRepository.obtenerTodos()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val categorias: StateFlow<List<Categoria>> = categoriaRepository.obtenerTodas()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -69,8 +76,9 @@ class HistorialViewModel @Inject constructor(
     private val gastosFiltradosLista: StateFlow<List<Gasto>> = combine(
         gastoRepository.obtenerTodos(),
         _filtroActivo,
-        _busqueda
-    ) { gastos, filtro, texto ->
+        _busqueda,
+        comercioRepository.obtenerTodos()
+    ) { gastos, filtro, texto, comercios ->
         val porFiltro = when (filtro) {
             FiltroHistorial.Todos -> gastos
             FiltroHistorial.EstaSemana -> gastos.filter { it.fecha >= inicioDeHace(Calendar.DAY_OF_YEAR, -7) }
@@ -81,7 +89,10 @@ class HistorialViewModel @Inject constructor(
         if (texto.isBlank()) {
             porFiltro
         } else {
-            porFiltro.filter { it.descripcion.contains(texto, ignoreCase = true) }
+            porFiltro.filter {
+                comercios.nombreDe(it).contains(texto, ignoreCase = true) ||
+                    it.descripcion.contains(texto, ignoreCase = true)
+            }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 

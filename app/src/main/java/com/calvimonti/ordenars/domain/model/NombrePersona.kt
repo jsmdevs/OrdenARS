@@ -19,7 +19,9 @@ private val MES_Y_ANIO = Regex(
 
 // Códigos que cambian en cada cobro: "GOOGLE*ONE 11M", "Spotify P1B2C3D4E5", "UBER 8812345".
 // Los números cortos quedan: "Carrefour 123" puede ser una sucursal.
-private val CODIGO_FINAL = Regex("""(?: (?:\d{1,2}m|\d{5,}|(?=\p{L}*\d)(?=\d*\p{L})(?=(?:\p{L}*\d){2})[\p{L}\d]{6,}))+$""")
+private const val CODIGO = """(?:\d{1,2}m|\d{5,}|(?=\p{L}*\d)(?=\d*\p{L})(?=(?:\p{L}*\d){2})[\p{L}\d]{6,})"""
+private val CODIGO_FINAL = Regex("(?: $CODIGO)+$")
+private val SOLO_CODIGO = Regex("$CODIGO(?: $CODIGO)*")
 
 /**
  * Identifica un comercio o destinatario para recordar su categoría. Saca el mes
@@ -31,6 +33,23 @@ fun claveDeConsumo(descripcion: String): String {
     return nombre.replace(MES_Y_ANIO, " ").replace(SEPARADORES, " ").trim()
         .replace(CODIGO_FINAL, "")
         .ifEmpty { nombre }
+}
+
+private val SEPARADORES_DE_PALABRAS = Regex("""[\s*_]+""")
+
+// Más corto que esto puede ser una sigla: "YPF", "OCA".
+private const val LARGO_MINIMO_NOMBRE = 4
+
+/** El nombre del comercio para mostrar: "GOOGLE*ONE 11M" queda "Google One". */
+fun nombreLegible(descripcion: String): String {
+    val palabras = descripcion.split(SEPARADORES_DE_PALABRAS).filter { it.isNotEmpty() }
+        .filterNot { MES_Y_ANIO.matches(normalizarNombre(it)) }
+        .dropLastWhile { SOLO_CODIGO.matches(normalizarNombre(it)) }
+    val nombre = palabras.joinToString(" ")
+    if (nombre.isEmpty()) return descripcion
+    val esSigla = palabras.size == 1 && nombre.length < LARGO_MINIMO_NOMBRE
+    if (esSigla || nombre.any { it.isLowerCase() }) return nombre
+    return palabras.joinToString(" ") { it.lowercase().replaceFirstChar(Char::uppercase) }
 }
 
 /**

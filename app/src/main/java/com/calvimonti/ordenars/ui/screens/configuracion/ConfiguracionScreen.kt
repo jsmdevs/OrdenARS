@@ -11,7 +11,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -62,7 +60,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -71,6 +68,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.calvimonti.ordenars.service.OrdenARSNotificationListener
+import com.calvimonti.ordenars.ui.components.LogoBilletera
 import com.calvimonti.ordenars.ui.components.OrdenARSCard
 import com.calvimonti.ordenars.ui.navigation.OrdenARSBottomBar
 import com.calvimonti.ordenars.ui.navigation.RutasOrdenARS
@@ -82,15 +80,6 @@ import com.calvimonti.ordenars.ui.theme.Primario
 import com.calvimonti.ordenars.ui.theme.TextoPrimario
 import com.calvimonti.ordenars.ui.theme.TextoSecundario
 import java.time.LocalDate
-
-private val COLOR_POR_BILLETERA = mapOf(
-    "Personal Pay" to Primario,
-    "Naranja X" to Advertencia,
-    "Mercado Pago" to Color(0xFF2D9CDB),
-    "Santander" to Alerta,
-    "BBVA" to Color(0xFF1B4F8C),
-    "Galicia" to Color(0xFF8C1B1B)
-)
 
 @Composable
 fun ConfiguracionScreen(
@@ -216,7 +205,7 @@ fun ConfiguracionScreen(
             text = {
                 Text(
                     "Elegí una copia de seguridad o un CSV exportado desde OrdenARS. Se suman los gastos que falten, " +
-                        "sin duplicar. Si es una copia, sus categorías, presupuestos y configuración reemplazan a los actuales."
+                        "sin duplicar. Si es una copia, sus categorías, presupuestos, comercios y configuración reemplazan a los actuales."
                 )
             },
             confirmButton = {
@@ -447,7 +436,6 @@ private fun SeccionBilleteras(deshabilitadas: Set<String>, onToggle: (String, Bo
                     FilaBilletera(
                         nombre = nombre,
                         habilitada = paquete !in deshabilitadas,
-                        color = COLOR_POR_BILLETERA[nombre] ?: Primario,
                         onToggle = { habilitada -> onToggle(paquete, habilitada) }
                     )
                     if (indice != entradas.lastIndex) {
@@ -460,24 +448,14 @@ private fun SeccionBilleteras(deshabilitadas: Set<String>, onToggle: (String, Bo
 }
 
 @Composable
-private fun FilaBilletera(nombre: String, habilitada: Boolean, color: Color, onToggle: (Boolean) -> Unit) {
+private fun FilaBilletera(nombre: String, habilitada: Boolean, onToggle: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier.size(32.dp).clip(CircleShape).background(color),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                nombre.first().toString(),
-                style = MaterialTheme.typography.bodySmall,
-                color = TextoPrimario,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        LogoBilletera(nombre, 36.dp)
         Spacer(Modifier.width(12.dp))
         Text(nombre, style = MaterialTheme.typography.bodyLarge, color = TextoPrimario, modifier = Modifier.weight(1f))
         Switch(

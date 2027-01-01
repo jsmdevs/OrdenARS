@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "2f30c5165b45c993c80c1c633e9d9d73",
+    "identityHash": "15d193976d5411c911e9bb9967f816e5",
     "entities": [
       {
         "tableName": "gastos",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `monto` REAL NOT NULL, `descripcion` TEXT NOT NULL, `categoria` TEXT NOT NULL, `fecha` INTEGER NOT NULL, `origen` TEXT NOT NULL, `nombreBilletera` TEXT NOT NULL, `textoOriginal` TEXT NOT NULL, `moneda` TEXT NOT NULL DEFAULT 'ARS')",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `monto` REAL NOT NULL, `descripcion` TEXT NOT NULL, `categoria` TEXT NOT NULL, `fecha` INTEGER NOT NULL, `origen` TEXT NOT NULL, `nombreBilletera` TEXT NOT NULL, `textoOriginal` TEXT NOT NULL, `moneda` TEXT NOT NULL DEFAULT 'ARS', `comercio` TEXT NOT NULL DEFAULT '')",
         "fields": [
           {
             "fieldPath": "id",
@@ -62,6 +62,13 @@
             "affinity": "TEXT",
             "notNull": true,
             "defaultValue": "'ARS'"
+          },
+          {
+            "fieldPath": "comercio",
+            "columnName": "comercio",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
           }
         ],
         "primaryKey": {
@@ -195,12 +202,44 @@
         },
         "indices": [],
         "foreignKeys": []
+      },
+      {
+        "tableName": "comercios",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`clave` TEXT NOT NULL, `nombre` TEXT NOT NULL, `logo` BLOB, PRIMARY KEY(`clave`))",
+        "fields": [
+          {
+            "fieldPath": "clave",
+            "columnName": "clave",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nombre",
+            "columnName": "nombre",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "logo",
+            "columnName": "logo",
+            "affinity": "BLOB",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "clave"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
       }
     ],
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '2f30c5165b45c993c80c1c633e9d9d73')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '15d193976d5411c911e9bb9967f816e5')"
     ]
   }
 }

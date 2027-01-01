@@ -24,10 +24,14 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
 - `domain/model/Gasto.kt`, `data/local/entity/GastoEntity.kt`: modelo y tabla.
 - `domain/model/Moneda.kt`: ARS, USD (incluye USDC) y EUR. Los totales nunca mezclan monedas (`totalPorMoneda`,
   `resumirPorMoneda`) y los presupuestos cuentan solo pesos (`soloEnPesos`).
-- `data/local/`, `di/AppModule.kt`: Room, versión 2. La migración 1 a 2 es automática y agrega `gastos.moneda`
-  y `categorias_recordadas`.
+- `data/local/`, `di/AppModule.kt`: Room, versión 2. La migración 1 a 2 es automática y agrega `gastos.moneda`,
+  `gastos.comercio`, `categorias_recordadas` y `comercios`.
 - `domain/usecase/CambiarCategoriaUseCase.kt`, `CategorizarGastoUseCase.kt`, `CategorizarTransferenciaUseCase.kt`: la categoría
   que el usuario elige para un comercio o destinatario se recuerda y gana sobre las palabras clave.
+- `domain/model/Comercio.kt`, `EditarComercioUseCase.kt`: nombre y logo que el usuario le pone a un comercio, por
+  `claveDeConsumo()`. Un pago sin comercio se guarda como `SIN_COMERCIO` y su nombre vale solo para ese gasto.
+- `ui/components/Logos.kt`: logos de las billeteras (`res/drawable-nodpi/billetera_*`), por nombre. Una billetera nueva
+  necesita el suyo. `PrepararLogo.kt` achica la imagen elegida.
 - `domain/model/NombrePersona.kt`: reconoce transferencias al propio usuario. Su nombre se carga en Configuración:
   no ponerlo en el código, los tests ni el PR.
 - `domain/usecase/CopiaSeguridadUseCase.kt`, `data/copia/`: copia de seguridad en JSON (exportar e importar) y CSV.
@@ -51,7 +55,7 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
 ## Pendiente
 
 1. **Avisos reales de otras billeteras.** Se vieron los de AstroPay (`parsearAstroPay`) y las transferencias de
-   Santander. En ARQ (`com.dolarapp`), un "$" solo se guarda como pesos: falta ver un aviso real.
+   Santander. En ARQ (`com.dolarapp`, antes DolarApp), un "$" solo se guarda como pesos: falta ver un aviso real.
    Pedir los textos sin datos personales.
 2. **Firma fija.** El código y el workflow ya firman `OrdenARS-firmado` en cada push a `main` (ver `docs/FIRMA.md`).
    Los secretos ya están cargados. Falta comprobar que una actualización se instale sin desinstalar (la 1.1 es la primera).

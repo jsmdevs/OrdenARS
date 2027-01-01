@@ -19,5 +19,6 @@ data class GastoEntity(
     val nombreBilletera: String = "", // "Personal Pay", "Naranja X", etc.
     val textoOriginal: String = "", // texto crudo de la notificación
     // "ARS", "USD" o "EUR". El default deja en pesos los gastos de la versión 1.
-    @ColumnInfo(defaultValue = "ARS") val moneda: String = "ARS"
+    @ColumnInfo(defaultValue = "ARS") val moneda: String = "ARS",
+    @ColumnInfo(defaultValue = "") val comercio: String = "" // ver Gasto.comercio
 )

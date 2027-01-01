@@ -1,6 +1,7 @@
 package com.calvimonti.ordenars.service
 
 import com.calvimonti.ordenars.domain.model.Moneda
+import com.calvimonti.ordenars.domain.model.SIN_COMERCIO
 
 data class GastoDetectado(
     val monto: Double,
@@ -31,6 +32,15 @@ object NotificationParser {
     // como "Tu compra de 2.0 EUR en COMERCIO fue rechazada". Anclado al principio
     // para no tomar promos ("Ganá 5 USD en tu próxima compra").
     private val REGEX_ASTROPAY = Regex("""^\s*(?:[Tt]u\s+compra\s+de\s+)?$MONTO\s+en\s+(.+)""")
+
+    // Un pago hecho, sin comercio: "Pagaste $5.000". Solo al empezar una oración
+    // ("si pagaste..." no avisa un pago) y sin "$500 menos", que es un descuento.
+    private val REGEX_PAGO_SIN_COMERCIO =
+        Regex("""(?:^|[.!¡]\s*)(?:[Pp]agaste|[Cc]ompraste\s+por)\s+$MONTO(?![\d.,]*\d|\s*(?:de\s+)?menos)""")
+
+    // "Tu compra de $5.000 fue aprobada". Sin el estado podría ser una promo.
+    private val REGEX_COMPRA_APROBADA =
+        Regex("""^\s*[Tt]u\s+(?:compra|pago)\s+(?:de|por)\s+$MONTO\s+(?:fue|ha sido|est[aá])\s+(\p{L}+)""")
 
     // Santander: título "Transferiste con éxito", texto "Enviaste $ 20.000,00 a
     // ANA PEREZ.". "Transferiste $X a ..." es la variante esperable en otras.
@@ -108,8 +118,25 @@ object NotificationParser {
         return armarGasto(match, comercio = destinatario)
     }
 
+    /**
+     * Un pago que dice el monto pero no en qué comercio fue. Si tampoco lo dice el
+     * título ("Compraste en X"), queda como [SIN_COMERCIO] para que lo complete el
+     * usuario. Probar antes los otros: reconocen el comercio.
+     */
+    fun parsearPagoSinComercio(titulo: String, texto: String): GastoDetectado? {
+        val match = listOf(titulo, texto).map { it.conEspaciosComunes() }.firstNotNullOfOrNull {
+            REGEX_PAGO_SIN_COMERCIO.find(it)
+                ?: REGEX_COMPRA_APROBADA.find(it)
+                    ?.takeIf { compra -> REGEX_ESTADO_APROBADO.matches(compra.groupValues[4]) }
+        } ?: return null
+        // "Pagaste 3 cuotas": sin moneda, el número puede ser otra cosa.
+        if (match.groupValues[1].isEmpty() && match.groupValues[3].isEmpty()) return null
+        return armarGasto(match, comercio = parsearCompraSinMonto(titulo) ?: SIN_COMERCIO)
+            ?.takeIf { it.monto > 0 }
+    }
+
     private fun armarGasto(match: MatchResult, comercio: String): GastoDetectado? {
-        val (antes, crudo, despues) = match.destructured
+        val (antes, crudo, despues) = match.groupValues.drop(1)
         val monto = parsearMonto(crudo) ?: return null
         val descripcion = comercio.trim().trimEnd('.', '!', '?')
         if (descripcion.isBlank()) return null
@@ -138,7 +165,8 @@ object NotificationParser {
 
     // Acepta el formato argentino ("1.500,50") y el inglés ("1,500.50", "2.0").
     // Si hay un solo separador, es de miles cuando lo siguen tres cifras.
-    private fun parsearMonto(crudo: String): Double? {
+    private fun parsearMonto(texto: String): Double? {
+        val crudo = texto.trimEnd('.', ',') // el punto que cierra la oración
         val ultimo = crudo.indexOfLast { it == '.' || it == ',' }
         if (ultimo == -1) return crudo.toDoubleOrNull()
         val separador = crudo[ultimo]

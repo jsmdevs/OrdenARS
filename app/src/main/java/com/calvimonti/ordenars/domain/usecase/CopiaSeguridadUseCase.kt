@@ -8,6 +8,7 @@ import com.calvimonti.ordenars.data.copia.leerCsv
 import com.calvimonti.ordenars.data.copia.sinComasNiSaltos
 import com.calvimonti.ordenars.data.repository.CategoriaRecordadaRepository
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
+import com.calvimonti.ordenars.data.repository.ComercioRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PreferenciasRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
@@ -22,6 +23,7 @@ class CopiaSeguridadUseCase @Inject constructor(
     private val categoriaRepository: CategoriaRepository,
     private val presupuestoRepository: PresupuestoRepository,
     private val categoriaRecordadaRepository: CategoriaRecordadaRepository,
+    private val comercioRepository: ComercioRepository,
     private val preferenciasRepository: PreferenciasRepository,
     private val transaccion: Transaccion
 ) {
@@ -33,6 +35,7 @@ class CopiaSeguridadUseCase @Inject constructor(
             categorias = categoriaRepository.obtenerTodas().first(),
             presupuestos = presupuestoRepository.obtenerTodos(),
             categoriasRecordadas = categoriaRecordadaRepository.obtenerTodas(),
+            comercios = comercioRepository.obtenerTodos().first().values.toList(),
             configuracion = CopiaSeguridad.Configuracion(
                 nombrePropio = preferenciasRepository.nombrePropio().first(),
                 billeterasDeshabilitadas = preferenciasRepository.billeterasDeshabilitadas().first()
@@ -42,7 +45,7 @@ class CopiaSeguridadUseCase @Inject constructor(
 
     /**
      * Acepta una copia o un CSV de gastos. Suma los gastos que faltan y no toca
-     * los que ya están; categorías, presupuestos y configuración del archivo
+     * los que ya están; categorías, presupuestos, comercios y configuración del archivo
      * reemplazan a los actuales del mismo nombre.
      */
     suspend fun importar(contenido: String): Resultado {
@@ -63,6 +66,7 @@ class CopiaSeguridadUseCase @Inject constructor(
             copia.categoriasRecordadas.forEach { (clave, categoria) ->
                 categoriaRecordadaRepository.recordar(clave, categoria)
             }
+            copia.comercios.forEach { comercioRepository.guardar(it) }
             nuevos = gastosQueFaltan(copia.gastos, gastoRepository.obtenerTodos().first())
             nuevos.forEach { gastoRepository.insertar(it) }
         }

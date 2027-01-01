@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +48,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.GastoPorCategoria
 import com.calvimonti.ordenars.domain.model.OrigenGasto
+import com.calvimonti.ordenars.domain.model.de
+import com.calvimonti.ordenars.domain.model.diceElComercio
+import com.calvimonti.ordenars.domain.model.nombreDe
+import com.calvimonti.ordenars.domain.model.textoDelComercio
+import com.calvimonti.ordenars.ui.components.IconoDeGasto
+import com.calvimonti.ordenars.ui.components.LogoBilletera
 import com.calvimonti.ordenars.ui.components.colorSemaforoPresupuesto
 import com.calvimonti.ordenars.ui.components.formatearMonto
 import com.calvimonti.ordenars.ui.theme.Alerta
@@ -72,6 +79,8 @@ fun DetalleGastoScreen(
     val categoria by viewModel.categoria.collectAsStateWithLifecycle()
     val presupuestoDeCategoria by viewModel.presupuestoDeCategoria.collectAsStateWithLifecycle()
     val categorias by viewModel.categorias.collectAsStateWithLifecycle()
+    val comercios by viewModel.comercios.collectAsStateWithLifecycle()
+    var mostrarEditorComercio by rememberSaveable { mutableStateOf(false) }
     var mostrarSelectorCategoria by remember { mutableStateOf(false) }
     var mostrarConfirmarBorrado by remember { mutableStateOf(false) }
 
@@ -105,18 +114,25 @@ fun DetalleGastoScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp)
         ) {
-            Text(
-                text = formatearMonto(gastoActual.monto, gastoActual.moneda, centavosEnPesos = true),
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Bold,
-                color = Alerta
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = gastoActual.descripcion,
-                style = MaterialTheme.typography.titleMedium,
-                color = TextoPrimario
-            )
+            val comercio = comercios.de(gastoActual)
+            val nombre = comercios.nombreDe(gastoActual)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconoDeGasto(logo = comercio?.logo, categoria = categoria, tamano = 64.dp)
+                Spacer(Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = formatearMonto(gastoActual.monto, gastoActual.moneda, centavosEnPesos = true),
+                        style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Alerta
+                    )
+                    Text(
+                        text = nombre,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextoPrimario
+                    )
+                }
+            }
 
             Spacer(Modifier.height(24.dp))
 
@@ -126,6 +142,23 @@ fun DetalleGastoScreen(
                     .clip(RoundedCornerShape(16.dp))
                     .background(FondoCard)
             ) {
+                FilaDetalle(
+                    etiqueta = "Comercio",
+                    modifier = Modifier.clickable(onClickLabel = "Editar comercio") { mostrarEditorComercio = true }
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconoDeGasto(logo = comercio?.logo, categoria = categoria, tamano = 28.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            nombre,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = TextoPrimario,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text("Editar", style = MaterialTheme.typography.labelMedium, color = Primario)
+                    }
+                }
+                Divisor()
                 FilaDetalle(
                     etiqueta = "Categoría",
                     modifier = Modifier.clickable(onClickLabel = "Cambiar categoría") {
@@ -153,6 +186,10 @@ fun DetalleGastoScreen(
                     }
                 }
                 Divisor()
+                FilaDetalle(etiqueta = "Moneda") {
+                    Text(gastoActual.moneda.nombre, style = MaterialTheme.typography.bodyLarge, color = TextoPrimario)
+                }
+                Divisor()
                 FilaDetalle(etiqueta = "Fecha") {
                     Text(
                         formatearFechaLarga(gastoActual.fecha),
@@ -164,15 +201,21 @@ fun DetalleGastoScreen(
                 FilaDetalle(etiqueta = "Origen") {
                     Text(
                         text = when (gastoActual.origen) {
-                            OrigenGasto.NOTIFICACION ->
-                                "Detectado automáticamente" +
-                                    gastoActual.nombreBilletera.takeIf { it.isNotBlank() }
-                                        ?.let { " · $it" }.orEmpty()
+                            OrigenGasto.NOTIFICACION -> "Detectado automáticamente"
                             OrigenGasto.MANUAL -> "Cargado a mano"
                         },
                         style = MaterialTheme.typography.bodyLarge,
                         color = TextoPrimario
                     )
+                    val billetera = gastoActual.nombreBilletera
+                    if (billetera.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            LogoBilletera(billetera, 24.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text(billetera, style = MaterialTheme.typography.bodyLarge, color = TextoPrimario)
+                        }
+                    }
                 }
                 if (gastoActual.textoOriginal.isNotBlank()) {
                     Divisor()
@@ -219,16 +262,28 @@ fun DetalleGastoScreen(
         SelectorCategoria(
             categorias = categorias,
             actual = gastoAEditar.categoria,
-            aclaracion = if (gastoAEditar.descripcion != gastoAEditar.categoria) {
-                "También se va a usar en los próximos gastos de ${gastoAEditar.descripcion}."
-            } else {
-                null
+            aclaracion = gastoAEditar.textoDelComercio?.let {
+                "También se va a usar en los próximos gastos de ${comercios.nombreDe(gastoAEditar)}."
             },
             onElegir = { nombre ->
                 mostrarSelectorCategoria = false
                 viewModel.cambiarCategoria(nombre)
             },
             onCancelar = { mostrarSelectorCategoria = false }
+        )
+    }
+
+    if (mostrarEditorComercio && gastoAEditar != null) {
+        EditorComercio(
+            nombreActual = if (gastoAEditar.textoDelComercio == null) "" else comercios.nombreDe(gastoAEditar),
+            logoActual = comercios.de(gastoAEditar)?.logo,
+            categoria = categoria,
+            valeParaTodos = gastoAEditar.diceElComercio,
+            onGuardar = { nombre, logo ->
+                mostrarEditorComercio = false
+                viewModel.editarComercio(nombre, logo)
+            },
+            onCancelar = { mostrarEditorComercio = false }
         )
     }
 

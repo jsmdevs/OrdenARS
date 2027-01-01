@@ -9,7 +9,9 @@ data class Gasto(
     val origen: OrigenGasto,
     val nombreBilletera: String = "",
     val textoOriginal: String = "",
-    val moneda: Moneda = Moneda.ARS
+    val moneda: Moneda = Moneda.ARS,
+    /** El nombre que puso el usuario cuando el gasto no decía el comercio. */
+    val comercio: String = ""
 )
 
 enum class OrigenGasto {

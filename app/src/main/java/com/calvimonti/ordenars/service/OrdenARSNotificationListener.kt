@@ -6,6 +6,7 @@ import android.service.notification.StatusBarNotification
 import com.calvimonti.ordenars.data.repository.PreferenciasRepository
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.OrigenGasto
+import com.calvimonti.ordenars.domain.model.SIN_COMERCIO
 import com.calvimonti.ordenars.domain.model.esNombrePropio
 import com.calvimonti.ordenars.domain.usecase.CategorizarGastoUseCase
 import com.calvimonti.ordenars.domain.usecase.CategorizarTransferenciaUseCase
@@ -69,7 +70,9 @@ class OrdenARSNotificationListener : NotificationListenerService() {
         } else {
             null
         }
-        val detectado = gastoDetectado ?: transferencia
+        val detectado = gastoDetectado
+            ?: transferencia
+            ?: NotificationParser.parsearPagoSinComercio(titulo, texto)
         if (detectado != null) {
             scopeServicio.launch {
                 val habilitada = preferenciasRepository.billeteraHabilitada(paquete).first()
@@ -81,7 +84,8 @@ class OrdenARSNotificationListener : NotificationListenerService() {
                     if (esNombrePropio(transferencia.descripcion, nombrePropio)) return@launch
                     categorizarTransferenciaUseCase(transferencia.descripcion)
                 } else {
-                    categorizarGastoUseCase(detectado.descripcion)
+                    // "Sin comercio" no dice nada sobre la categoría.
+                    categorizarGastoUseCase(detectado.descripcion.takeIf { it != SIN_COMERCIO }.orEmpty())
                 }
                 registrarGastoUseCase(
                     Gasto(
@@ -139,15 +143,15 @@ class OrdenARSNotificationListener : NotificationListenerService() {
             "com.belo.android" to "Belo",
             "com.bitso.wallet" to "Bitso",
             "com.binance.dev" to "Binance",
-            "com.dolarapp" to "DolarApp",
-            "com.dukascopy.swissbank" to "Dukascopy",
+            "com.dolarapp" to "ARQ",
+            "com.dukascopy.bank" to "Dukascopy",
             "com.azc.azcoiner" to "AZCoiner",
             PAQUETE_ASTROPAY to "AstroPay",
             // Otras formas de pago / transferencias
             "com.global66.cards" to "Global66",
             "com.transferwise.android" to "Wise",
             "com.samsung.android.spay" to "Samsung Pay",
-            "com.sube.cargasube" to "SUBE"
+            "com.sube.app" to "SUBE"
         )
     }
 }

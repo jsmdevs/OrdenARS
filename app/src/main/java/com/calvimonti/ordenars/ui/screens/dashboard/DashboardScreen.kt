@@ -42,13 +42,18 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.calvimonti.ordenars.domain.model.Categoria
+import com.calvimonti.ordenars.domain.model.Comercio
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.GastoPorCategoria
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
+import com.calvimonti.ordenars.domain.model.de
+import com.calvimonti.ordenars.domain.model.nombreDe
 import com.calvimonti.ordenars.ui.components.AvisoPresupuesto
 import com.calvimonti.ordenars.ui.components.CategoriaChip
+import com.calvimonti.ordenars.ui.components.CategoriaYBilletera
 import com.calvimonti.ordenars.ui.components.GraficoTorta
+import com.calvimonti.ordenars.ui.components.IconoDeGasto
 import com.calvimonti.ordenars.ui.components.PuntoEstadoPresupuesto
 import com.calvimonti.ordenars.ui.components.RebanadaGrafico
 import com.calvimonti.ordenars.ui.components.SeccionTitulo
@@ -86,6 +91,7 @@ fun DashboardScreen(
     val resumenPorMoneda by viewModel.resumenPorMoneda.collectAsStateWithLifecycle()
     val ultimosGastos by viewModel.ultimosGastos.collectAsStateWithLifecycle()
     val categorias by viewModel.categorias.collectAsStateWithLifecycle()
+    val comercios by viewModel.comercios.collectAsStateWithLifecycle()
     val categoriaPorNombre = remember(categorias) { categorias.associateBy { it.nombre } }
     val porcentajePresupuesto by viewModel.porcentajePresupuestoPorCategoria.collectAsStateWithLifecycle()
 
@@ -177,6 +183,8 @@ fun DashboardScreen(
                 items(ultimosGastos, key = { it.id }) { gasto ->
                     FilaGasto(
                         gasto = gasto,
+                        nombre = comercios.nombreDe(gasto),
+                        comercio = comercios.de(gasto),
                         categoria = categoriaPorNombre[gasto.categoria],
                         porcentajePresupuesto = porcentajePresupuesto[gasto.categoria]
                             .takeIf { gasto.moneda == Moneda.ARS }
@@ -336,7 +344,13 @@ private fun FilaPresupuestoCategoria(item: GastoPorCategoria) {
 }
 
 @Composable
-private fun FilaGasto(gasto: Gasto, categoria: Categoria?, porcentajePresupuesto: Float? = null) {
+private fun FilaGasto(
+    gasto: Gasto,
+    nombre: String,
+    comercio: Comercio?,
+    categoria: Categoria?,
+    porcentajePresupuesto: Float? = null
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -344,15 +358,7 @@ private fun FilaGasto(gasto: Gasto, categoria: Categoria?, porcentajePresupuesto
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(contentAlignment = Alignment.BottomEnd) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(categoria?.color?.let { colorDesdeHex(it) } ?: FondoSecundario),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(categoria?.icono ?: "📦", style = MaterialTheme.typography.bodyLarge)
-            }
+            IconoDeGasto(logo = comercio?.logo, categoria = categoria)
             if (porcentajePresupuesto != null) {
                 PuntoEstadoPresupuesto(
                     porcentajeUsado = porcentajePresupuesto,
@@ -363,18 +369,20 @@ private fun FilaGasto(gasto: Gasto, categoria: Categoria?, porcentajePresupuesto
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(gasto.descripcion, style = MaterialTheme.typography.bodyLarge, color = TextoPrimario)
+                Text(
+                    nombre,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = TextoPrimario,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
                 if (gasto.origen == OrigenGasto.NOTIFICACION) {
                     Spacer(Modifier.width(6.dp))
                     CategoriaChip(categoria = "Auto", color = Primario)
                 }
             }
-            Text(
-                text = gasto.nombreBilletera.ifBlank { gasto.categoria },
-                style = MaterialTheme.typography.bodySmall,
-                color = TextoSecundario
-            )
+            CategoriaYBilletera(gasto, categoria)
         }
+        Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 text = formatearMonto(gasto.monto, gasto.moneda),

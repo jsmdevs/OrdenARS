@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -47,9 +46,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.FiltroHistorial
+import com.calvimonti.ordenars.domain.model.Comercio
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
+import com.calvimonti.ordenars.domain.model.de
+import com.calvimonti.ordenars.domain.model.nombreDe
+import com.calvimonti.ordenars.ui.components.CategoriaYBilletera
+import com.calvimonti.ordenars.ui.components.IconoDeGasto
 import com.calvimonti.ordenars.ui.components.PuntoEstadoPresupuesto
 import com.calvimonti.ordenars.ui.components.formatearMonto
 import com.calvimonti.ordenars.ui.components.formatearTotales
@@ -81,6 +85,7 @@ fun HistorialScreen(
     val cantidadFiltrada by viewModel.cantidadFiltrada.collectAsStateWithLifecycle()
     val filtroActivo by viewModel.filtroActivo.collectAsStateWithLifecycle()
     val busqueda by viewModel.busqueda.collectAsStateWithLifecycle()
+    val comercios by viewModel.comercios.collectAsStateWithLifecycle()
     val categorias by viewModel.categorias.collectAsStateWithLifecycle()
     val porcentajePresupuesto by viewModel.porcentajePresupuestoPorCategoria.collectAsStateWithLifecycle()
 
@@ -129,6 +134,8 @@ fun HistorialScreen(
                         items(gastos, key = { it.id }) { gasto ->
                             FilaGastoHistorial(
                                 gasto = gasto,
+                                nombre = comercios.nombreDe(gasto),
+                                comercio = comercios.de(gasto),
                                 categoria = categorias.find { it.nombre == gasto.categoria },
                                 porcentajePresupuesto = porcentajePresupuesto[gasto.categoria]
                                     .takeIf { gasto.moneda == Moneda.ARS },
@@ -251,6 +258,8 @@ private fun EncabezadoFecha(etiqueta: String) {
 @Composable
 private fun FilaGastoHistorial(
     gasto: Gasto,
+    nombre: String,
+    comercio: Comercio?,
     categoria: Categoria?,
     porcentajePresupuesto: Float?,
     onClick: () -> Unit,
@@ -296,15 +305,7 @@ private fun FilaGastoHistorial(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(contentAlignment = Alignment.BottomEnd) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(categoria?.color?.let { colorDesdeHex(it) } ?: FondoSecundario),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(categoria?.icono ?: "📦", style = MaterialTheme.typography.bodyLarge)
-                }
+                IconoDeGasto(logo = comercio?.logo, categoria = categoria)
                 if (porcentajePresupuesto != null) {
                     PuntoEstadoPresupuesto(
                         porcentajeUsado = porcentajePresupuesto,
@@ -314,12 +315,8 @@ private fun FilaGastoHistorial(
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(gasto.descripcion, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = TextoPrimario)
-                Text(
-                    text = "${gasto.nombreBilletera.ifBlank { gasto.categoria }} · ${formatearHora(gasto.fecha)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextoSecundario
-                )
+                Text(nombre, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = TextoPrimario)
+                CategoriaYBilletera(gasto, categoria)
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(

@@ -4,14 +4,17 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
+import com.calvimonti.ordenars.data.repository.ComercioRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
 import com.calvimonti.ordenars.domain.model.Categoria
+import com.calvimonti.ordenars.domain.model.Comercio
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.GastoPorCategoria
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.soloEnPesos
 import com.calvimonti.ordenars.domain.usecase.CambiarCategoriaUseCase
+import com.calvimonti.ordenars.domain.usecase.EditarComercioUseCase
 import com.calvimonti.ordenars.domain.usecase.VerificarAlertaPresupuestoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Calendar
@@ -26,9 +29,11 @@ import kotlinx.coroutines.launch
 class DetalleGastoViewModel @Inject constructor(
     private val gastoRepository: GastoRepository,
     categoriaRepository: CategoriaRepository,
+    comercioRepository: ComercioRepository,
     presupuestoRepository: PresupuestoRepository,
     private val verificarAlertaPresupuestoUseCase: VerificarAlertaPresupuestoUseCase,
     private val cambiarCategoriaUseCase: CambiarCategoriaUseCase,
+    private val editarComercioUseCase: EditarComercioUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -42,6 +47,9 @@ class DetalleGastoViewModel @Inject constructor(
 
     val gasto: StateFlow<Gasto?> = gastoRepository.obtenerPorId(gastoId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val comercios: StateFlow<Map<String, Comercio>> = comercioRepository.obtenerTodos()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val categorias: StateFlow<List<Categoria>> = categoriaRepository.obtenerTodas()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -86,6 +94,11 @@ class DetalleGastoViewModel @Inject constructor(
     fun cambiarCategoria(nombre: String) {
         val actual = gasto.value ?: return
         viewModelScope.launch { cambiarCategoriaUseCase(actual, nombre) }
+    }
+
+    fun editarComercio(nombre: String, logo: ByteArray?) {
+        val actual = gasto.value ?: return
+        viewModelScope.launch { editarComercioUseCase(actual, nombre, logo) }
     }
 
     fun eliminar(alTerminar: () -> Unit) {

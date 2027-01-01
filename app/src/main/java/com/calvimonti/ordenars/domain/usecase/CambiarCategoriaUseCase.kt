@@ -3,6 +3,7 @@ package com.calvimonti.ordenars.domain.usecase
 import com.calvimonti.ordenars.data.repository.CategoriaRecordadaRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.domain.model.Gasto
+import com.calvimonti.ordenars.domain.model.textoDelComercio
 import javax.inject.Inject
 
 /**
@@ -15,9 +16,7 @@ class CambiarCategoriaUseCase @Inject constructor(
     private val verificarAlertaPresupuestoUseCase: VerificarAlertaPresupuestoUseCase
 ) {
     suspend operator fun invoke(gasto: Gasto, categoria: String) {
-        // Un gasto manual sin descripción lleva el nombre de su categoría: no
-        // identifica ningún comercio.
-        if (gasto.descripcion != gasto.categoria) categoriaRecordadaRepository.recordar(gasto.descripcion, categoria)
+        gasto.textoDelComercio?.let { categoriaRecordadaRepository.recordar(it, categoria) }
         if (categoria == gasto.categoria) return
         gastoRepository.insertar(gasto.copy(categoria = categoria)) // mismo id: reemplaza
         // El total cambió en las dos: una puede rearmar su alerta y la otra dispararla.

@@ -12,7 +12,7 @@ App Android que detecta automáticamente los gastos a partir de las notificacion
 ![Min SDK](https://img.shields.io/badge/minSdk-26-3DDC84?logo=android&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-![OrdenARS: gastos registrados automáticamente desde las notificaciones de 24 bancos y billeteras](docs/cover.png)
+![OrdenARS: gastos registrados automáticamente desde las notificaciones de bancos y billeteras](docs/cover.png)
 
 </div>
 
@@ -29,13 +29,13 @@ App Android que detecta automáticamente los gastos a partir de las notificacion
 
 ## ✨ Funcionalidades
 
-- **🔔 Detección automática** — escucha las notificaciones de 24 billeteras y bancos argentinos (Mercado Pago, Naranja X, Personal Pay, Ualá, Brubank, MODO, Galicia, Santander, BBVA y más) y registra el gasto sin que tengas que tocar nada.
+- **🔔 Detección automática** — escucha las notificaciones de 23 billeteras y bancos argentinos (Mercado Pago, Naranja X, Personal Pay, Ualá, Brubank, MODO, Galicia, Santander, BBVA y más) y registra el gasto sin que tengas que tocar nada.
 - **🏷️ Categorización inteligente** — asigna la categoría por palabras clave (`Rappi` → Comida, `SUBE` → Transporte). Las categorías, íconos, colores y palabras clave son 100 % editables.
 - **✍️ Carga manual** — para el efectivo o cualquier gasto que no llegue por notificación.
 - **🧾 Compra sin monto** — si la billetera avisa la compra pero no el importe, OrdenARS te manda una notificación que abre el formulario ya precargado: solo escribís el monto.
 - **🎯 Presupuestos mensuales** — límites por categoría con barra de progreso y alertas al 80 % y al 100 %, in-app y como notificación push.
 - **📊 Estadísticas** — gráficos de torta y barras dibujados a mano con `Canvas`.
-- **🔍 Historial** — búsqueda, filtros por período y categoría, swipe para borrar y detalle con el texto original de la notificación.
+- **🔍 Historial** — búsqueda, filtros por período y categoría, logo propio para cada comercio, swipe para borrar y detalle con el texto original de la notificación.
 - **📤 Copia de seguridad y CSV** — guardá todo en un archivo y recuperalo en otro teléfono, o exportá los gastos a CSV.
 - **🔒 Privacidad total** — sin internet, sin login, sin backend. Tus datos financieros nunca salen del teléfono.
 

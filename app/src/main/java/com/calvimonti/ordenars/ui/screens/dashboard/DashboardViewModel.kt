@@ -3,9 +3,11 @@ package com.calvimonti.ordenars.ui.screens.dashboard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
+import com.calvimonti.ordenars.data.repository.ComercioRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
 import com.calvimonti.ordenars.domain.model.Categoria
+import com.calvimonti.ordenars.domain.model.Comercio
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.GastoPorCategoria
 import com.calvimonti.ordenars.domain.model.Moneda
@@ -31,6 +33,7 @@ private val NOMBRES_MESES = listOf(
 class DashboardViewModel @Inject constructor(
     gastoRepository: GastoRepository,
     categoriaRepository: CategoriaRepository,
+    comercioRepository: ComercioRepository,
     presupuestoRepository: PresupuestoRepository
 ) : ViewModel() {
 
@@ -104,6 +107,9 @@ class DashboardViewModel @Inject constructor(
                 p.categoria to ((gastadoPorCategoria[p.categoria] ?: 0.0) / p.montoMaximo).toFloat()
             }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    val comercios: StateFlow<Map<String, Comercio>> = comercioRepository.obtenerTodos()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val categorias: StateFlow<List<Categoria>> = categoriaRepository.obtenerTodas()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
