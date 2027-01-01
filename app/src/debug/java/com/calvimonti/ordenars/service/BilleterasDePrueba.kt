@@ -1,5 +1,7 @@
 package com.calvimonti.ordenars.service
 
+import com.calvimonti.ordenars.domain.model.normalizarNombre
+
 /**
  * Solo en debug: las notificaciones publicadas con
  * `adb shell cmd notification post` llegan con el paquete de la shell.
@@ -7,5 +9,22 @@ package com.calvimonti.ordenars.service
  * pago real de punta a punta. El build de release usa un mapa vacío.
  */
 internal val BILLETERAS_DE_PRUEBA = mapOf(
-    "com.android.shell" to "Simulador (adb)"
+    PAQUETE_SHELL to "Simulador (adb)"
 )
+
+private const val PAQUETE_SHELL = "com.android.shell"
+
+/**
+ * Solo en debug: con la etiqueta "AstroPay-1", un aviso de la shell se procesa
+ * como si fuera de AstroPay. El número permite mandar varios sin que Android los
+ * tome por el mismo aviso. Devuelve null si no es un aviso simulado o la etiqueta
+ * no nombra una billetera.
+ */
+internal fun paqueteSimulado(paquete: String, etiqueta: String?): String? {
+    if (paquete != PAQUETE_SHELL || etiqueta == null) return null
+    val buscada = etiqueta.substringBeforeLast('-').aClave()
+    return OrdenARSNotificationListener.BILLETERAS_CONOCIDAS.entries
+        .find { (_, nombre) -> nombre.aClave() == buscada }?.key
+}
+
+private fun String.aClave() = normalizarNombre(this).replace(" ", "")

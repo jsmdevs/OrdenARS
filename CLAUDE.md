@@ -12,6 +12,9 @@ Este repo es público: no subir notificaciones reales con datos personales, clav
 - Cada push a `main` corre los tests y sube el APK como artefacto `OrdenARS-debug` en GitHub Actions.
   Para cambios solo de documentación, agregar `[skip ci]` al mensaje del commit.
 
+- Simular un aviso en debug: `adb shell "cmd notification post -t AstroPay AstroPay-1 '3 USD en TIENDA.'"`.
+  La etiqueta (`AstroPay-1`) elige la billetera; cambiar el número en cada aviso.
+
 ## Dónde está cada cosa
 
 Base: `app/src/main/java/com/calvimonti/ordenars/`
@@ -47,9 +50,9 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
 
 ## Pendiente
 
-1. **Avisos reales de AstroPay y ARQ.** La frase de compra aprobada de AstroPay (`parsearTuCompra`) es una
-   suposición basada en un aviso de rechazo. En ARQ (`com.dolarapp`), un "$" solo se guarda como pesos: falta
-   ver un aviso real. De transferencias solo se vio el de Santander. Pedir los textos sin datos personales.
+1. **Avisos reales de otras billeteras.** Se vieron los de AstroPay (`parsearAstroPay`) y las transferencias de
+   Santander. En ARQ (`com.dolarapp`), un "$" solo se guarda como pesos: falta ver un aviso real.
+   Pedir los textos sin datos personales.
 2. **Firma fija.** El código y el workflow ya firman `OrdenARS-firmado` en cada push a `main` (ver `docs/FIRMA.md`).
    Los secretos ya están cargados. Falta comprobar que una actualización se instale sin desinstalar (la 1.1 es la primera).
    Subir `versionCode` y `versionName` en cada actualización.

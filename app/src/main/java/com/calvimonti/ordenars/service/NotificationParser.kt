@@ -27,10 +27,10 @@ object NotificationParser {
 
     private val REGEX_PAGO = Regex("""[Pp]agaste?\s+$MONTO\s+en\s+(.+)""")
 
-    // AstroPay: "Tu compra de 2.0 EUR en COMERCIO fue ...". El formato sale de un
-    // aviso real de rechazo; el de una compra aprobada todavía no se pudo ver.
-    // Anclado al principio para no tomar promos ("20% en tu compra de $5.000 en X").
-    private val REGEX_TU_COMPRA = Regex("""^\s*[Tt]u\s+compra\s+de\s+$MONTO\s+en\s+(.+)""")
+    // AstroPay avisa una compra aprobada como "3 USD en COMERCIO." y un rechazo
+    // como "Tu compra de 2.0 EUR en COMERCIO fue rechazada". Anclado al principio
+    // para no tomar promos ("Ganá 5 USD en tu próxima compra").
+    private val REGEX_ASTROPAY = Regex("""^\s*(?:[Tt]u\s+compra\s+de\s+)?$MONTO\s+en\s+(.+)""")
 
     // Santander: título "Transferiste con éxito", texto "Enviaste $ 20.000,00 a
     // ANA PEREZ.". "Transferiste $X a ..." es la variante esperable en otras.
@@ -84,17 +84,16 @@ object NotificationParser {
     }
 
     /**
-     * "Tu compra de 2.0 EUR en COMERCIO ...". Se usa solo con AstroPay: en otras
-     * billeteras esa frase puede avisar otra cosa. Si el aviso dice que la compra
+     * "3 USD en COMERCIO." o "Tu compra de 3 USD en COMERCIO ...". Se usa solo con
+     * AstroPay: en otras billeteras esas frases pueden avisar otra cosa. Si dice que
      * terminó en algo que no es una aprobación ("fue cancelada"), no es un gasto.
      */
-    fun parsearTuCompra(titulo: String, texto: String): GastoDetectado? {
-        val match = REGEX_TU_COMPRA.find(texto.conEspaciosComunes())
-            ?: REGEX_TU_COMPRA.find(titulo.conEspaciosComunes())
-            ?: return null
+    fun parsearAstroPay(texto: String): GastoDetectado? {
+        val match = REGEX_ASTROPAY.find(texto.conEspaciosComunes()) ?: return null
         // Sin moneda no se sabe qué se está guardando.
         if (match.groupValues[1].isEmpty() && match.groupValues[3].isEmpty()) return null
         val resto = match.groupValues[4]
+        if (REGEX_DESTINO_PROPIO.matches(resto)) return null // "5 USD en tu cuenta"
         val fin = REGEX_FIN_COMERCIO.find(resto)
         val estado = fin?.groupValues?.get(1).orEmpty()
         if (estado.isNotEmpty() && !REGEX_ESTADO_APROBADO.matches(estado)) return null

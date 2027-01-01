@@ -32,6 +32,17 @@ class NombrePersonaTest {
     }
 
     @Test
+    fun `la clave de un consumo ignora los codigos que cambian en cada cobro`() {
+        assertEquals("google google one", claveDeConsumo("GOOGLE *GOOGLE*ONE 11M"))
+        assertEquals(claveDeConsumo("GOOGLE *GOOGLE*ONE 11M"), claveDeConsumo("GOOGLE *GOOGLE*ONE 09M"))
+        assertEquals("google youtube", claveDeConsumo("GOOGLE *YouTube"))
+        assertEquals("spotify", claveDeConsumo("Spotify P1B2C3D4E5"))
+        assertEquals("uber", claveDeConsumo("UBER 8812345"))
+        listOf("carrefour 123", "farmacia 24hs", "interserver net", "apple com bill", "3m", "a1b2c3d4")
+            .forEach { assertEquals(it, claveDeConsumo(it)) }
+    }
+
+    @Test
     fun `sin nombre cargado ninguna transferencia es propia`() {
         assertFalse(esNombrePropio("Martin Gomez", ""))
     }

@@ -43,8 +43,9 @@ class OrdenARSNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         super.onNotificationPosted(sbn)
 
-        val nombreBilletera = BILLETERAS_CONOCIDAS[sbn.packageName]
-            ?: BILLETERAS_DE_PRUEBA[sbn.packageName]
+        val paquete = paqueteSimulado(sbn.packageName, sbn.tag) ?: sbn.packageName
+        val nombreBilletera = BILLETERAS_CONOCIDAS[paquete]
+            ?: BILLETERAS_DE_PRUEBA[paquete]
             ?: return
 
         val extras = sbn.notification.extras
@@ -58,8 +59,8 @@ class OrdenARSNotificationListener : NotificationListenerService() {
         if (NotificationParser.esRechazo(titulo, texto)) return
 
         val gastoDetectado = NotificationParser.parsearNotificacion(titulo, texto)
-            ?: if (sbn.packageName == PAQUETE_ASTROPAY) {
-                NotificationParser.parsearTuCompra(titulo, texto)
+            ?: if (paquete == PAQUETE_ASTROPAY) {
+                NotificationParser.parsearAstroPay(texto)
             } else {
                 null
             }
@@ -71,7 +72,7 @@ class OrdenARSNotificationListener : NotificationListenerService() {
         val detectado = gastoDetectado ?: transferencia
         if (detectado != null) {
             scopeServicio.launch {
-                val habilitada = preferenciasRepository.billeteraHabilitada(sbn.packageName).first()
+                val habilitada = preferenciasRepository.billeteraHabilitada(paquete).first()
                 if (!habilitada) return@launch
 
                 val categoria = if (transferencia != null) {
@@ -108,7 +109,7 @@ class OrdenARSNotificationListener : NotificationListenerService() {
         // por el que el pago con monto usa parsearNotificacion).
         val comercio = NotificationParser.parsearCompraSinMonto(titulo) ?: return
         scopeServicio.launch {
-            val habilitada = preferenciasRepository.billeteraHabilitada(sbn.packageName).first()
+            val habilitada = preferenciasRepository.billeteraHabilitada(paquete).first()
             if (!habilitada) return@launch
 
             val categoria = categorizarGastoUseCase(comercio)

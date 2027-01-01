@@ -149,27 +149,32 @@ class NotificationParserTest {
         }
     }
 
-    // --- parsearTuCompra (AstroPay; aprobada supuesta, falta un aviso real) ----
+    // --- parsearAstroPay ---------------------------------------------------------
 
     @Test
-    fun `tu compra de AstroPay extrae monto, moneda y comercio`() {
-        listOf(
-            "Tu compra de 2.0 EUR en TIENDA* ENE.2026 fue aprobada.",
-            "Tu compra de 2.0 EUR en TIENDA* ENE.2026. Saldo disponible: 5 EUR",
-            "Tu compra de 2.0 EUR en TIENDA* ENE.2026",
-        ).forEach {
-            assertEquals(it, GastoDetectado(2.0, "TIENDA* ENE.2026", Moneda.EUR), NotificationParser.parsearTuCompra("Compra", it))
-        }
+    fun `compra aprobada de AstroPay extrae monto, moneda y comercio`() {
+        mapOf(
+            "3 USD en INTERSERVER.NET." to GastoDetectado(3.0, "INTERSERVER.NET", Moneda.USD),
+            "0,45 USD en INTERSERVER.NET." to GastoDetectado(0.45, "INTERSERVER.NET", Moneda.USD),
+            "3,49 EUR en SHARESUB* DEC.2026." to GastoDetectado(3.49, "SHARESUB* DEC.2026", Moneda.EUR),
+            "0,99 USD en APPLE.COM/BILL." to GastoDetectado(0.99, "APPLE.COM/BILL", Moneda.USD),
+            "3.299 ARS en TIDAL." to GastoDetectado(3299.0, "TIDAL", Moneda.ARS),
+            "4.470,05 ARS en GOOGLE *GOOGLE*ONE 11M." to GastoDetectado(4470.05, "GOOGLE *GOOGLE*ONE 11M", Moneda.ARS),
+            "Tu compra de 2.0 EUR en TIENDA* ENE.2026 fue aprobada." to GastoDetectado(2.0, "TIENDA* ENE.2026", Moneda.EUR),
+        ).forEach { (texto, esperado) -> assertEquals(texto, esperado, NotificationParser.parsearAstroPay(texto)) }
     }
 
     @Test
-    fun `tu compra ignora cancelaciones, promos y montos sin moneda`() {
+    fun `AstroPay ignora cancelaciones, promos y montos sin moneda`() {
         listOf(
             "Tu compra de 2.0 EUR en TIENDA fue cancelada",
             "Tu compra de 2.0 EUR en TIENDA está en proceso",
+            "Ganá 5 USD en tu próxima compra",
+            "5 USD en tu cuenta",
             "20% de descuento en tu compra de \$5.000 en TIENDA",
-            "Tu compra de 3 en TIENDA",
-        ).forEach { assertNull(it, NotificationParser.parsearTuCompra("AstroPay", it)) }
+            "Recibiste 10 USD de Ana Perez",
+            "3 en TIENDA",
+        ).forEach { assertNull(it, NotificationParser.parsearAstroPay(it)) }
     }
 
     // --- parsearTransferencia ---------------------------------------------------
