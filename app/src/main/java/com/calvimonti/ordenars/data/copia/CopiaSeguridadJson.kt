@@ -78,7 +78,7 @@ fun leerCopia(texto: String): CopiaSeguridad {
         throw ArchivoInvalidoException("El archivo está dañado o incompleto")
     }
     if (raiz.optString("formato") != FORMATO) {
-        throw ArchivoInvalidoException("El archivo no es una copia de OrdenARS")
+        throw ArchivoInvalidoException("El archivo no es una copia de seguridad de Consumos")
     }
     if (raiz.optInt("version") > VERSION) {
         throw ArchivoInvalidoException("La copia se hizo con una versión más nueva de la app. Actualizala para importarla")

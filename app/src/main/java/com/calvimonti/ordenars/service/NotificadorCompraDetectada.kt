@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.calvimonti.ordenars.MainActivity
+import com.calvimonti.ordenars.R
 import com.calvimonti.ordenars.ui.navigation.RutasOrdenARS
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -78,7 +79,7 @@ class NotificadorCompraDetectada @Inject constructor(
         )
 
         val notificacion = NotificationCompat.Builder(contexto, CANAL_COMPRA_DETECTADA)
-            .setSmallIcon(android.R.drawable.stat_sys_warning)
+            .setSmallIcon(R.drawable.ic_notificacion)
             .setContentTitle("Compraste en $descripcion")
             .setContentText("Tocá para cargar el monto")
             .setContentIntent(pendingIntent)
