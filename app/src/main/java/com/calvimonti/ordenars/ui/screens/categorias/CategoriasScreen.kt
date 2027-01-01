@@ -18,17 +18,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
@@ -41,7 +36,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -60,16 +54,20 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.calvimonti.ordenars.domain.model.Categoria
-import com.calvimonti.ordenars.ui.components.GradientButton
-import com.calvimonti.ordenars.ui.components.OrdenARSCard
+import com.calvimonti.ordenars.ui.components.BotonPrincipal
+import com.calvimonti.ordenars.ui.components.EncabezadoPantalla
+import com.calvimonti.ordenars.ui.components.IconoCategoria
+import com.calvimonti.ordenars.ui.components.Iconos
+import com.calvimonti.ordenars.ui.components.MarcaDeColor
+import com.calvimonti.ordenars.ui.components.coloresDeCampo
 import com.calvimonti.ordenars.ui.theme.Alerta
 import com.calvimonti.ordenars.ui.theme.FondoCard
 import com.calvimonti.ordenars.ui.theme.FondoPrincipal
-import com.calvimonti.ordenars.ui.theme.FondoSecundario
 import com.calvimonti.ordenars.ui.theme.Primario
+import com.calvimonti.ordenars.ui.theme.SobrePrimario
 import com.calvimonti.ordenars.ui.theme.TextoPrimario
 import com.calvimonti.ordenars.ui.theme.TextoSecundario
-import com.calvimonti.ordenars.ui.theme.TextoTerciario
+import com.calvimonti.ordenars.ui.theme.colorDeCategoria
 
 private val PALETA_COLORES = listOf(
     "#FFB347", "#00D4AA", "#6C63FF", "#4FC3F7", "#FF6B6B",
@@ -92,19 +90,21 @@ fun CategoriasScreen(
         modifier = modifier,
         containerColor = FondoPrincipal,
         topBar = {
-            EncabezadoCategorias(
-                onVolver = onVolver,
-                onAgregar = {
-                    categoriaEnEdicion = null
-                    mostrarHoja = true
+            EncabezadoPantalla("Categorías", onVolver) {
+                IconButton(
+                    onClick = {
+                        categoriaEnEdicion = null
+                        mostrarHoja = true
+                    }
+                ) {
+                    Icon(Iconos.Agregar, contentDescription = "Nueva categoría", tint = TextoPrimario)
                 }
-            )
+            }
         }
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp)
         ) {
             items(categorias, key = { it.nombre }) { categoria ->
                 FilaCategoria(
@@ -144,70 +144,41 @@ fun CategoriasScreen(
 }
 
 @Composable
-private fun EncabezadoCategorias(onVolver: () -> Unit, onAgregar: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(FondoPrincipal)
-            .statusBarsPadding()
-            .padding(horizontal = 4.dp, vertical = 8.dp)
-    ) {
-        IconButton(onClick = onVolver, modifier = Modifier.align(Alignment.CenterStart)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = TextoPrimario)
-        }
-        Text(
-            text = "Categorías",
-            style = MaterialTheme.typography.headlineMedium,
-            color = TextoPrimario,
-            modifier = Modifier.align(Alignment.Center)
-        )
-        IconButton(
-            onClick = onAgregar,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .clip(CircleShape)
-                .background(Primario)
-        ) {
-            Icon(Icons.Filled.Add, contentDescription = "Nueva categoría", tint = TextoPrimario)
-        }
-    }
-}
-
-@Composable
 private fun FilaCategoria(categoria: Categoria, onClick: () -> Unit) {
-    OrdenARSCard(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClickLabel = "Editar categoría", onClick = onClick)
+            .padding(vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Box(
+            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(FondoCard),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(colorDesdeHex(categoria.color)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(categoria.icono, style = MaterialTheme.typography.headlineSmall)
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(categoria.nombre, style = MaterialTheme.typography.bodyLarge, color = TextoPrimario)
-                Text(
-                    text = if (categoria.palabrasClave.isEmpty()) {
-                        "Sin palabras clave"
-                    } else {
-                        "${categoria.palabrasClave.size} palabra(s) clave"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextoSecundario
-                )
-            }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = TextoSecundario)
+            IconoCategoria(categoria.icono)
         }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                categoria.nombre,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = TextoPrimario
+            )
+            Text(
+                text = when (val cantidad = categoria.palabrasClave.size) {
+                    0 -> "Sin palabras clave"
+                    1 -> "1 palabra clave"
+                    else -> "$cantidad palabras clave"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = TextoSecundario
+            )
+        }
+        MarcaDeColor(colorDeCategoria(categoria.color))
+        Icon(Iconos.Siguiente, contentDescription = null, tint = TextoSecundario, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -249,7 +220,7 @@ private fun HojaCategoria(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = estadoHoja,
-        containerColor = FondoCard,
+        containerColor = FondoPrincipal,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
         Column(
@@ -274,25 +245,17 @@ private fun HojaCategoria(
                         if (mensajeError != null) onErrorVisto()
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Ej: Mascotas", color = TextoTerciario) },
+                    placeholder = { Text("Ej: Mascotas", color = TextoSecundario) },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = FondoSecundario,
-                        unfocusedContainerColor = FondoSecundario,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        focusedTextColor = TextoPrimario,
-                        unfocusedTextColor = TextoPrimario,
-                        cursorColor = Primario
-                    )
+                    shape = RoundedCornerShape(14.dp),
+                    colors = coloresDeCampo()
                 )
             } else {
                 Text(nombre, style = MaterialTheme.typography.bodyLarge, color = TextoPrimario)
                 Text(
                     "El nombre no se puede cambiar una vez creada",
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextoTerciario
+                    color = TextoSecundario
                 )
             }
 
@@ -303,36 +266,31 @@ private fun HojaCategoria(
                 value = icono,
                 onValueChange = { icono = it.take(8) },
                 modifier = Modifier.width(90.dp),
-                placeholder = { Text("🐾", color = TextoTerciario) },
+                placeholder = { Text("🐾", color = TextoSecundario) },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = FondoSecundario,
-                    unfocusedContainerColor = FondoSecundario,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    focusedTextColor = TextoPrimario,
-                    unfocusedTextColor = TextoPrimario,
-                    cursorColor = Primario
-                )
+                shape = RoundedCornerShape(14.dp),
+                colors = coloresDeCampo()
             )
 
             Spacer(Modifier.height(20.dp))
             Text("Color", style = MaterialTheme.typography.bodySmall, color = TextoSecundario)
             Spacer(Modifier.height(8.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 PALETA_COLORES.forEach { hex ->
                     val seleccionado = hex == colorSeleccionado
                     Box(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(colorDesdeHex(hex))
+                            .background(colorDeCategoria(hex))
                             .clickable { colorSeleccionado = hex },
                         contentAlignment = Alignment.Center
                     ) {
                         if (seleccionado) {
-                            Icon(Icons.Filled.Check, contentDescription = null, tint = TextoPrimario, modifier = Modifier.size(18.dp))
+                            Icon(Iconos.Elegido, contentDescription = null, tint = FondoPrincipal, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -343,7 +301,7 @@ private fun HojaCategoria(
             Text(
                 "Si una notificación menciona alguna, el gasto se categoriza acá solo",
                 style = MaterialTheme.typography.bodySmall,
-                color = TextoTerciario
+                color = TextoSecundario
             )
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -351,25 +309,17 @@ private fun HojaCategoria(
                     value = campoPalabra,
                     onValueChange = { campoPalabra = it.take(30) },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text("Ej: Rappi", color = TextoTerciario) },
+                    placeholder = { Text("Ej: Rappi", color = TextoSecundario) },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = FondoSecundario,
-                        unfocusedContainerColor = FondoSecundario,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        focusedTextColor = TextoPrimario,
-                        unfocusedTextColor = TextoPrimario,
-                        cursorColor = Primario
-                    )
+                    shape = RoundedCornerShape(14.dp),
+                    colors = coloresDeCampo()
                 )
                 Spacer(Modifier.width(8.dp))
                 IconButton(
                     onClick = ::agregarPalabra,
                     modifier = Modifier.clip(CircleShape).background(Primario)
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = "Agregar palabra clave", tint = TextoPrimario)
+                    Icon(Iconos.Agregar, contentDescription = "Agregar palabra clave", tint = SobrePrimario)
                 }
             }
             if (palabras.isNotEmpty()) {
@@ -405,7 +355,7 @@ private fun HojaCategoria(
             }
 
             val formularioValido = nombre.isNotBlank() && icono.isNotBlank()
-            GradientButton(
+            BotonPrincipal(
                 texto = "Guardar",
                 habilitado = formularioValido,
                 onClick = {
@@ -430,7 +380,7 @@ private fun HojaCategoria(
                 Text(
                     text = faltante,
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextoTerciario,
+                    color = TextoSecundario,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -480,7 +430,7 @@ private fun ChipPalabraClave(texto: String, onEliminar: () -> Unit) {
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(percent = 50))
-            .background(FondoSecundario)
+            .background(FondoCard)
             .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -494,5 +444,3 @@ private fun ChipPalabraClave(texto: String, onEliminar: () -> Unit) {
         )
     }
 }
-
-private fun colorDesdeHex(hex: String): Color = Color(android.graphics.Color.parseColor(hex))

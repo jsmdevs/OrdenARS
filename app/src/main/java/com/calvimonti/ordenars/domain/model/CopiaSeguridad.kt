@@ -10,7 +10,13 @@ data class CopiaSeguridad(
     /** null si el archivo no trae configuración (un CSV): no hay que tocar la actual. */
     val configuracion: Configuracion? = null
 ) {
-    data class Configuracion(val nombrePropio: String, val billeterasDeshabilitadas: Set<String>)
+    data class Configuracion(
+        val nombrePropio: String,
+        val billeterasDeshabilitadas: Set<String>,
+        /** null en las copias hechas antes de que se pudieran elegir: queda lo actual. */
+        val tema: Tema? = null,
+        val vistaConsumos: VistaConsumos? = null
+    )
 }
 
 /** El archivo elegido no es una copia utilizable. El mensaje es para mostrar. */

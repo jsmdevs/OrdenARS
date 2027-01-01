@@ -172,10 +172,11 @@ Cada combinación categoría + mes + umbral se dispara una sola vez.
 
 ## UI
 
-- **Jetpack Compose + Material 3**, con tema oscuro único y la tipografía
+- **Jetpack Compose + Material 3**, con tema claro y oscuro (o el del sistema) y la tipografía
   [Inter](https://rsms.me/inter/) (licencia OFL, ver [`licenses/`](../licenses)).
 - **Navegación** con `NavHost` y barra inferior de 3 ítems (Inicio, Agregar,
-  Historial). Presupuestos, Estadísticas y Configuración se abren desde Inicio.
+  Historial). Estadísticas y Configuración se abren desde Inicio; Presupuestos,
+  tocando una categoría o desde Configuración.
 - **Gráficos** de torta y barras dibujados a mano con `Canvas` / `drawArc`, sin
   librerías de terceros (`ui/components/Charts.kt`).
 

@@ -1,4 +1,8 @@
-# OrdenARS (fork de jsmdevs)
+# Consumos (fork de OrdenARS, de jsmdevs)
+
+La app se llama "Consumos" para el usuario. El repo, el paquete y el código siguen diciendo OrdenARS. No cambiar
+`applicationId`, `ordenars.db`, `preferencias_ordenars` ni el `FORMATO` de la copia: se perderían los datos o las copias viejas.
+El logotipo está en `ic_launcher_*`, `ic_notificacion` y `LogoConsumos.kt`: si cambia uno, cambiar los tres.
 
 App Android que registra gastos leyendo las notificaciones de billeteras y bancos argentinos.
 Fork de `ErosCalvimonti/OrdenARS`, tomado en el commit `ef990af`. Responder en español rioplatense.
@@ -33,6 +37,11 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
   `claveDeConsumo()`. Un pago sin comercio se guarda como `SIN_COMERCIO` y su nombre vale solo para ese gasto.
 - `ui/components/Logos.kt`: logos de las billeteras (`res/drawable-nodpi/billetera_*`), por nombre. Una billetera nueva
   necesita el suyo. `PrepararLogo.kt` achica la imagen elegida.
+- `ui/theme/Color.kt`: colores por tema (claro y oscuro). Se usan solo dentro de un composable. Lo que va sobre `Primario`
+  se pinta con `SobrePrimario`. Un color nuevo de categoría necesita su tono para cada tema en `TONOS_DE_CATEGORIA`.
+- `ui/components/Iconos.kt`: íconos de línea. Las categorías de fábrica se guardan con su emoji y se muestran con su ícono;
+  las del usuario muestran el emoji.
+- `domain/model/MediosDePago.kt`: el medio de pago de un gasto manual se guarda en `nombreBilletera` (también Efectivo y Tarjeta).
 - `domain/model/NombrePersona.kt`: reconoce transferencias al propio usuario. Su nombre se carga en Configuración:
   no ponerlo en el código, los tests ni el PR.
 - `domain/usecase/CopiaSeguridadUseCase.kt`, `data/copia/`: copia de seguridad en JSON (exportar e importar) y CSV.

@@ -18,10 +18,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,12 +34,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.calvimonti.ordenars.domain.model.Categoria
-import com.calvimonti.ordenars.ui.components.GradientButton
+import com.calvimonti.ordenars.ui.components.BotonPrincipal
 import com.calvimonti.ordenars.ui.components.IconoDeGasto
+import com.calvimonti.ordenars.ui.components.coloresDeCampo
 import com.calvimonti.ordenars.ui.components.prepararLogo
 import com.calvimonti.ordenars.ui.theme.Alerta
 import com.calvimonti.ordenars.ui.theme.FondoCard
-import com.calvimonti.ordenars.ui.theme.FondoSecundario
+import com.calvimonti.ordenars.ui.theme.FondoPrincipal
 import com.calvimonti.ordenars.ui.theme.TextoPrimario
 import com.calvimonti.ordenars.ui.theme.TextoSecundario
 import kotlinx.coroutines.launch
@@ -58,7 +58,7 @@ internal fun EditorComercio(
     ModalBottomSheet(
         onDismissRequest = onCancelar,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = FondoCard
+        containerColor = FondoPrincipal
     ) {
         ContenidoEditorComercio(nombreActual, logoActual, categoria, valeParaTodos, onGuardar)
     }
@@ -100,7 +100,7 @@ internal fun ContenidoEditorComercio(
     ) {
         Text(
             "Comercio",
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.headlineMedium,
             color = TextoPrimario,
             modifier = Modifier.fillMaxWidth()
         )
@@ -112,8 +112,8 @@ internal fun ContenidoEditorComercio(
                 selector.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             },
             modifier = Modifier.fillMaxWidth().height(48.dp),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = FondoSecundario, contentColor = TextoPrimario)
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = FondoCard, contentColor = TextoPrimario)
         ) {
             Text("Elegir logo de la galería")
         }
@@ -125,17 +125,15 @@ internal fun ContenidoEditorComercio(
             TextButton(onClick = { logo = null }) { Text("Quitar logo", color = Alerta) }
         }
         Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
+        TextField(
             value = nombre,
             onValueChange = { nombre = it },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Nombre") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = TextoPrimario,
-                unfocusedTextColor = TextoPrimario
-            )
+            shape = RoundedCornerShape(14.dp),
+            colors = coloresDeCampo()
         )
         Spacer(Modifier.height(12.dp))
         Text(
@@ -148,7 +146,7 @@ internal fun ContenidoEditorComercio(
             color = TextoSecundario
         )
         Spacer(Modifier.height(16.dp))
-        GradientButton(
+        BotonPrincipal(
             texto = "Guardar",
             onClick = { onGuardar(nombre, logo) },
             modifier = Modifier.fillMaxWidth(),

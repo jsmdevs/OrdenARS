@@ -38,7 +38,9 @@ class CopiaSeguridadUseCase @Inject constructor(
             comercios = comercioRepository.obtenerTodos().first().values.toList(),
             configuracion = CopiaSeguridad.Configuracion(
                 nombrePropio = preferenciasRepository.nombrePropio().first(),
-                billeterasDeshabilitadas = preferenciasRepository.billeterasDeshabilitadas().first()
+                billeterasDeshabilitadas = preferenciasRepository.billeterasDeshabilitadas().first(),
+                tema = preferenciasRepository.tema().first(),
+                vistaConsumos = preferenciasRepository.vistaConsumos().first()
             )
         )
     )
@@ -73,6 +75,8 @@ class CopiaSeguridadUseCase @Inject constructor(
         copia.configuracion?.let {
             preferenciasRepository.setNombrePropio(it.nombrePropio)
             preferenciasRepository.setBilleterasDeshabilitadas(it.billeterasDeshabilitadas)
+            it.tema?.let { tema -> preferenciasRepository.setTema(tema) }
+            it.vistaConsumos?.let { vista -> preferenciasRepository.setVistaConsumos(vista) }
         }
         return Resultado(importados = nuevos.size, repetidos = copia.gastos.size - nuevos.size)
     }

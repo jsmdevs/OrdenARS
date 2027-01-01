@@ -12,19 +12,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -39,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -52,9 +47,12 @@ import com.calvimonti.ordenars.domain.model.de
 import com.calvimonti.ordenars.domain.model.diceElComercio
 import com.calvimonti.ordenars.domain.model.nombreDe
 import com.calvimonti.ordenars.domain.model.textoDelComercio
+import com.calvimonti.ordenars.ui.components.EncabezadoPantalla
+import com.calvimonti.ordenars.ui.components.IconoCategoria
 import com.calvimonti.ordenars.ui.components.IconoDeGasto
 import com.calvimonti.ordenars.ui.components.LogoBilletera
-import com.calvimonti.ordenars.ui.components.colorSemaforoPresupuesto
+import com.calvimonti.ordenars.ui.components.MontoText
+import com.calvimonti.ordenars.ui.components.colorDePresupuesto
 import com.calvimonti.ordenars.ui.components.formatearMonto
 import com.calvimonti.ordenars.ui.theme.Alerta
 import com.calvimonti.ordenars.ui.theme.BorderSutil
@@ -87,7 +85,7 @@ fun DetalleGastoScreen(
     Scaffold(
         modifier = modifier,
         containerColor = FondoPrincipal,
-        topBar = { EncabezadoDetalle(onVolver = onVolver) }
+        topBar = { EncabezadoPantalla("Detalle del gasto", onVolver) }
     ) { padding ->
         val gastoActual = gasto
         if (gastoActual == null) {
@@ -112,7 +110,7 @@ fun DetalleGastoScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp)
+                .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
             val comercio = comercios.de(gastoActual)
             val nombre = comercios.nombreDe(gastoActual)
@@ -120,11 +118,10 @@ fun DetalleGastoScreen(
                 IconoDeGasto(logo = comercio?.logo, categoria = categoria, tamano = 64.dp)
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = formatearMonto(gastoActual.monto, gastoActual.moneda, centavosEnPesos = true),
+                    MontoText(
+                        formatearMonto(gastoActual.monto, gastoActual.moneda, centavosEnPesos = true),
                         style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Alerta
+                        fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         text = nombre,
@@ -136,12 +133,7 @@ fun DetalleGastoScreen(
 
             Spacer(Modifier.height(24.dp))
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(FondoCard)
-            ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 FilaDetalle(
                     etiqueta = "Comercio",
                     modifier = Modifier.clickable(onClickLabel = "Editar comercio") { mostrarEditorComercio = true }
@@ -155,7 +147,7 @@ fun DetalleGastoScreen(
                             color = TextoPrimario,
                             modifier = Modifier.weight(1f)
                         )
-                        Text("Editar", style = MaterialTheme.typography.labelMedium, color = Primario)
+                        Text("Editar", style = MaterialTheme.typography.labelMedium, color = TextoSecundario)
                     }
                 }
                 Divisor()
@@ -166,15 +158,7 @@ fun DetalleGastoScreen(
                     }
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(CircleShape)
-                                .background(categoria?.color?.let(::colorDesdeHex) ?: FondoSecundario),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(categoria?.icono ?: "📦", style = MaterialTheme.typography.bodyMedium)
-                        }
+                        IconoCategoria(categoria?.icono ?: "📦")
                         Spacer(Modifier.width(8.dp))
                         Text(
                             gastoActual.categoria,
@@ -182,7 +166,7 @@ fun DetalleGastoScreen(
                             color = TextoPrimario,
                             modifier = Modifier.weight(1f)
                         )
-                        Text("Cambiar", style = MaterialTheme.typography.labelMedium, color = Primario)
+                        Text("Cambiar", style = MaterialTheme.typography.labelMedium, color = TextoSecundario)
                     }
                 }
                 Divisor()
@@ -198,6 +182,22 @@ fun DetalleGastoScreen(
                     )
                 }
                 Divisor()
+                if (gastoActual.nombreBilletera.isNotBlank()) {
+                    FilaDetalle(etiqueta = "Medio de pago") {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            LogoBilletera(gastoActual.nombreBilletera, 24.dp)
+                            Text(
+                                gastoActual.nombreBilletera,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = TextoPrimario
+                            )
+                        }
+                    }
+                    Divisor()
+                }
                 FilaDetalle(etiqueta = "Origen") {
                     Text(
                         text = when (gastoActual.origen) {
@@ -207,15 +207,6 @@ fun DetalleGastoScreen(
                         style = MaterialTheme.typography.bodyLarge,
                         color = TextoPrimario
                     )
-                    val billetera = gastoActual.nombreBilletera
-                    if (billetera.isNotBlank()) {
-                        Spacer(Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            LogoBilletera(billetera, 24.dp)
-                            Spacer(Modifier.width(8.dp))
-                            Text(billetera, style = MaterialTheme.typography.bodyLarge, color = TextoPrimario)
-                        }
-                    }
                 }
                 if (gastoActual.textoOriginal.isNotBlank()) {
                     Divisor()
@@ -315,27 +306,6 @@ fun DetalleGastoScreen(
 }
 
 @Composable
-private fun EncabezadoDetalle(onVolver: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(FondoPrincipal)
-            .statusBarsPadding()
-            .padding(horizontal = 4.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onVolver) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = TextoPrimario)
-        }
-        Text(
-            text = "Detalle del gasto",
-            style = MaterialTheme.typography.headlineSmall,
-            color = TextoPrimario
-        )
-    }
-}
-
-@Composable
 private fun SelectorCategoria(
     categorias: List<Categoria>,
     actual: String,
@@ -366,7 +336,7 @@ private fun SelectorCategoria(
                             .padding(vertical = 12.dp, horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(categoria.icono, style = MaterialTheme.typography.bodyLarge)
+                        IconoCategoria(categoria.icono)
                         Spacer(Modifier.width(12.dp))
                         Text(
                             categoria.nombre,
@@ -390,7 +360,7 @@ private fun FilaDetalle(
     modifier: Modifier = Modifier,
     contenido: @Composable () -> Unit
 ) {
-    Column(modifier = modifier.fillMaxWidth().padding(16.dp)) {
+    Column(modifier = modifier.fillMaxWidth().padding(vertical = 14.dp)) {
         Text(etiqueta, style = MaterialTheme.typography.bodySmall, color = TextoSecundario)
         Spacer(Modifier.height(6.dp))
         contenido()
@@ -401,7 +371,7 @@ private fun FilaDetalle(
 private fun TarjetaPresupuestoGasto(item: GastoPorCategoria, montoDelGasto: Double) {
     val montoMaximo = item.montoPresupuestado ?: return
     val porcentaje = item.porcentajeUsado
-    val color = colorSemaforoPresupuesto(porcentaje)
+    val color = colorDePresupuesto(porcentaje)
 
     Column(
         modifier = Modifier
@@ -456,8 +426,6 @@ private fun TarjetaPresupuestoGasto(item: GastoPorCategoria, montoDelGasto: Doub
 private fun Divisor() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(BorderSutil))
 }
-
-private fun colorDesdeHex(hex: String): Color = Color(android.graphics.Color.parseColor(hex))
 
 private fun formatearFechaLarga(fechaMillis: Long): String =
     SimpleDateFormat("EEEE d 'de' MMMM 'de' yyyy · HH:mm", Locale("es", "AR"))

@@ -1,28 +1,28 @@
 package com.calvimonti.ordenars.ui.screens.historial
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,46 +31,40 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.calvimonti.ordenars.domain.model.Categoria
-import com.calvimonti.ordenars.domain.model.FiltroHistorial
 import com.calvimonti.ordenars.domain.model.Comercio
+import com.calvimonti.ordenars.domain.model.FiltroHistorial
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.Moneda
-import com.calvimonti.ordenars.domain.model.OrigenGasto
 import com.calvimonti.ordenars.domain.model.de
 import com.calvimonti.ordenars.domain.model.nombreDe
-import com.calvimonti.ordenars.ui.components.CategoriaYBilletera
-import com.calvimonti.ordenars.ui.components.IconoDeGasto
-import com.calvimonti.ordenars.ui.components.PuntoEstadoPresupuesto
+import com.calvimonti.ordenars.ui.components.Etiqueta
+import com.calvimonti.ordenars.ui.components.FilaGasto
+import com.calvimonti.ordenars.ui.components.Iconos
+import com.calvimonti.ordenars.ui.components.MontoText
+import com.calvimonti.ordenars.ui.components.coloresDeCampo
 import com.calvimonti.ordenars.ui.components.formatearMonto
-import com.calvimonti.ordenars.ui.components.formatearTotales
 import com.calvimonti.ordenars.ui.navigation.OrdenARSBottomBar
 import com.calvimonti.ordenars.ui.navigation.RutasOrdenARS
 import com.calvimonti.ordenars.ui.theme.Alerta
-import com.calvimonti.ordenars.ui.theme.BorderSutil
 import com.calvimonti.ordenars.ui.theme.FondoCard
 import com.calvimonti.ordenars.ui.theme.FondoPrincipal
-import com.calvimonti.ordenars.ui.theme.FondoSecundario
 import com.calvimonti.ordenars.ui.theme.Primario
+import com.calvimonti.ordenars.ui.theme.SobrePrimario
 import com.calvimonti.ordenars.ui.theme.TextoPrimario
 import com.calvimonti.ordenars.ui.theme.TextoSecundario
-import com.calvimonti.ordenars.ui.theme.TextoTerciario
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -87,16 +81,12 @@ fun HistorialScreen(
     val busqueda by viewModel.busqueda.collectAsStateWithLifecycle()
     val comercios by viewModel.comercios.collectAsStateWithLifecycle()
     val categorias by viewModel.categorias.collectAsStateWithLifecycle()
-    val porcentajePresupuesto by viewModel.porcentajePresupuestoPorCategoria.collectAsStateWithLifecycle()
 
     Scaffold(
         modifier = modifier,
         containerColor = FondoPrincipal,
         bottomBar = {
-            Column {
-                ResumenFlotante(cantidad = cantidadFiltrada, totales = totalesFiltrados)
-                OrdenARSBottomBar(RutasOrdenARS.HISTORIAL, onNavegar)
-            }
+            OrdenARSBottomBar(RutasOrdenARS.HISTORIAL, onNavegar)
         }
     ) { padding ->
         Column(
@@ -104,30 +94,31 @@ fun HistorialScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-                Text("Historial", style = MaterialTheme.typography.headlineMedium, color = TextoPrimario)
+            Column(modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp)) {
                 Text(
-                    text = "${formatearTotales(totalesFiltrados)} en $cantidadFiltrada gastos",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextoSecundario
+                    "Historial",
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = TextoPrimario,
+                    modifier = Modifier.semantics { heading() }
                 )
-                Spacer(Modifier.height(16.dp))
+                Totales(cantidad = cantidadFiltrada, totales = totalesFiltrados)
+                Spacer(Modifier.height(18.dp))
                 BarraBusqueda(busqueda = busqueda, onBusquedaChange = viewModel::buscar)
-                Spacer(Modifier.height(16.dp))
-                FiltrosRow(
-                    filtroActivo = filtroActivo,
-                    categorias = categorias,
-                    onFiltrarPorPeriodo = viewModel::filtrarPorPeriodo,
-                    onFiltrarPorCategoria = viewModel::filtrarPorCategoria
-                )
             }
+            Spacer(Modifier.height(12.dp))
+            FiltrosRow(
+                filtroActivo = filtroActivo,
+                categorias = categorias,
+                onFiltrarPorPeriodo = viewModel::filtrarPorPeriodo,
+                onFiltrarPorCategoria = viewModel::filtrarPorCategoria
+            )
 
             if (gastosFiltrados.isEmpty()) {
                 EstadoVacio(modifier = Modifier.fillMaxSize())
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)
+                    contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 16.dp)
                 ) {
                     gastosFiltrados.forEach { (etiqueta, gastos) ->
                         stickyHeader { EncabezadoFecha(etiqueta) }
@@ -137,8 +128,6 @@ fun HistorialScreen(
                                 nombre = comercios.nombreDe(gasto),
                                 comercio = comercios.de(gasto),
                                 categoria = categorias.find { it.nombre == gasto.categoria },
-                                porcentajePresupuesto = porcentajePresupuesto[gasto.categoria]
-                                    .takeIf { gasto.moneda == Moneda.ARS },
                                 onClick = { onGastoClick(gasto) },
                                 onEliminar = { viewModel.eliminarGasto(gasto) }
                             )
@@ -156,19 +145,11 @@ private fun BarraBusqueda(busqueda: String, onBusquedaChange: (String) -> Unit) 
         value = busqueda,
         onValueChange = onBusquedaChange,
         modifier = Modifier.fillMaxWidth(),
-        placeholder = { Text("Buscar gasto...", color = TextoTerciario) },
-        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = TextoSecundario) },
+        placeholder = { Text("Buscar gasto") },
+        leadingIcon = { Icon(Iconos.Buscar, contentDescription = null, tint = TextoSecundario) },
         singleLine = true,
-        shape = RoundedCornerShape(percent = 50),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = FondoCard,
-            unfocusedContainerColor = FondoCard,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            focusedTextColor = TextoPrimario,
-            unfocusedTextColor = TextoPrimario,
-            cursorColor = Primario
-        )
+        shape = RoundedCornerShape(14.dp),
+        colors = coloresDeCampo()
     )
 }
 
@@ -179,7 +160,10 @@ private fun FiltrosRow(
     onFiltrarPorPeriodo: (FiltroHistorial) -> Unit,
     onFiltrarPorCategoria: (String) -> Unit
 ) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         item {
             ChipFiltro(
                 texto = "Todos",
@@ -210,7 +194,7 @@ private fun FiltrosRow(
         }
         items(categorias, key = { it.nombre }) { categoria ->
             ChipFiltro(
-                texto = "${categoria.icono} ${categoria.nombre}",
+                texto = categoria.nombre,
                 seleccionado = filtroActivo == FiltroHistorial.Categoria(categoria.nombre),
                 onClick = { onFiltrarPorCategoria(categoria.nombre) }
             )
@@ -222,36 +206,31 @@ private fun FiltrosRow(
 private fun ChipFiltro(texto: String, seleccionado: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(percent = 50))
-            .background(if (seleccionado) Primario else FondoSecundario)
-            .border(
-                width = if (seleccionado) 0.dp else 1.dp,
-                color = BorderSutil,
-                shape = RoundedCornerShape(percent = 50)
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (seleccionado) Primario else FondoCard)
+            .selectable(selected = seleccionado, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = texto,
             style = MaterialTheme.typography.labelMedium,
-            color = if (seleccionado) TextoPrimario else TextoSecundario
+            color = if (seleccionado) SobrePrimario else TextoPrimario
         )
     }
 }
 
 @Composable
 private fun EncabezadoFecha(etiqueta: String) {
-    Column(
-        modifier = Modifier
+    Etiqueta(
+        etiqueta,
+        Modifier
             .fillMaxWidth()
             .background(FondoPrincipal)
-            .padding(vertical = 8.dp)
-    ) {
-        Text(etiqueta, style = MaterialTheme.typography.bodySmall, color = TextoSecundario)
-        Spacer(Modifier.height(6.dp))
-        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BorderSutil))
-    }
+            .padding(top = 18.dp, bottom = 4.dp)
+            .semantics { heading() }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -261,7 +240,6 @@ private fun FilaGastoHistorial(
     nombre: String,
     comercio: Comercio?,
     categoria: Categoria?,
-    porcentajePresupuesto: Float?,
     onClick: () -> Unit,
     onEliminar: () -> Unit
 ) {
@@ -290,48 +268,19 @@ private fun FilaGastoHistorial(
                 Icon(
                     Icons.Filled.Delete,
                     contentDescription = "Eliminar",
-                    tint = TextoPrimario,
+                    tint = FondoPrincipal,
                     modifier = Modifier.padding(horizontal = 20.dp)
                 )
             }
         }
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(FondoPrincipal)
-                .clickable(onClick = onClick)
-                .padding(vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(contentAlignment = Alignment.BottomEnd) {
-                IconoDeGasto(logo = comercio?.logo, categoria = categoria)
-                if (porcentajePresupuesto != null) {
-                    PuntoEstadoPresupuesto(
-                        porcentajeUsado = porcentajePresupuesto,
-                        colorFondo = FondoPrincipal
-                    )
-                }
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(nombre, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = TextoPrimario)
-                CategoriaYBilletera(gasto, categoria)
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = formatearMonto(gasto.monto, gasto.moneda),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = Alerta
-                )
-                Text(
-                    text = if (gasto.origen == OrigenGasto.NOTIFICACION) "Auto" else "Manual",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextoTerciario
-                )
-            }
-        }
+        FilaGasto(
+            gasto = gasto,
+            nombre = nombre,
+            comercio = comercio,
+            categoria = categoria,
+            modifier = Modifier.background(FondoPrincipal).clickable(onClick = onClick)
+        )
     }
 }
 
@@ -343,9 +292,9 @@ private fun EstadoVacio(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
-            Icons.Filled.Search,
+            Iconos.Buscar,
             contentDescription = null,
-            tint = TextoTerciario,
+            tint = TextoSecundario,
             modifier = Modifier.size(64.dp)
         )
         Spacer(Modifier.height(16.dp))
@@ -355,36 +304,20 @@ private fun EstadoVacio(modifier: Modifier = Modifier) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ResumenFlotante(cantidad: Int, totales: Map<Moneda, Double>) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(FondoCard)
-            .border(1.dp, Primario, RoundedCornerShape(16.dp))
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+private fun Totales(cantidad: Int, totales: Map<Moneda, Double>) {
+    FlowRow(
+        modifier = Modifier.padding(top = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "$cantidad ${if (cantidad == 1) "gasto encontrado" else "gastos encontrados"}",
-            style = MaterialTheme.typography.bodySmall,
+            text = "$cantidad ${if (cantidad == 1) "gasto" else "gastos"}",
+            style = MaterialTheme.typography.bodyMedium,
             color = TextoSecundario
         )
-        Text(
-            text = formatearTotales(totales),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Bold,
-            color = TextoPrimario,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f).padding(start = 12.dp)
-        )
+        totales.forEach { (moneda, total) ->
+            MontoText(formatearMonto(total, moneda), style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
-
-private fun colorDesdeHex(hex: String): Color = Color(android.graphics.Color.parseColor(hex))
-
-private fun formatearHora(fechaMillis: Long): String =
-    SimpleDateFormat("HH:mm", Locale("es", "AR")).format(Date(fechaMillis))
