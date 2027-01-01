@@ -1,5 +1,6 @@
 package com.calvimonti.ordenars.domain.usecase
 
+import com.calvimonti.ordenars.data.repository.CategoriaRecordadaRepository
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
@@ -18,7 +19,8 @@ private const val CATEGORIA_PROTEGIDA = "Otros"
 class EliminarCategoriaUseCase @Inject constructor(
     private val categoriaRepository: CategoriaRepository,
     private val gastoRepository: GastoRepository,
-    private val presupuestoRepository: PresupuestoRepository
+    private val presupuestoRepository: PresupuestoRepository,
+    private val categoriaRecordadaRepository: CategoriaRecordadaRepository
 ) {
     sealed interface Resultado {
         object Ok : Resultado
@@ -33,6 +35,7 @@ class EliminarCategoriaUseCase @Inject constructor(
         if (gastos.isNotEmpty()) return Resultado.TieneGastos(gastos.size)
 
         presupuestoRepository.eliminarPorCategoria(nombre)
+        categoriaRecordadaRepository.eliminarPorCategoria(nombre)
         categoriaRepository.eliminar(nombre)
         return Resultado.Ok
     }

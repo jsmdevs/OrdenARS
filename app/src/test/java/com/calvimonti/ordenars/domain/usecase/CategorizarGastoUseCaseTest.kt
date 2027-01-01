@@ -1,8 +1,10 @@
 package com.calvimonti.ordenars.domain.usecase
 
+import com.calvimonti.ordenars.data.repository.CategoriaRecordadaRepository
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.fakes.FakeCategoriaDao
+import com.calvimonti.ordenars.fakes.FakeCategoriaRecordadaDao
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -12,7 +14,7 @@ import org.junit.Test
 class CategorizarGastoUseCaseTest {
 
     private val repositorio = CategoriaRepository(FakeCategoriaDao())
-    private val categorizar = CategorizarGastoUseCase(repositorio)
+    private val categorizar = CategorizarGastoUseCase(repositorio, CategoriaRecordadaRepository(FakeCategoriaRecordadaDao()))
 
     @Before
     fun sembrar() = runTest { repositorio.sembrarPorDefectoSiVacio() }

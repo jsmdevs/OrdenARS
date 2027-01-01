@@ -101,7 +101,7 @@ Al terminar el onboarding, la app te lleva a **Ajustes → Acceso a notificacion
 
 | Qué se testea | Casos |
 |---|---|
-| `NotificationParser` | Montos en formato argentino (`1.500,50`), variantes del texto, puntuación, descriptores con `*`, notificaciones que **no** son pagos (saldo, transferencias, promos), título y cuerpo por separado, compra sin monto, pagos rechazados, monedas (pesos, dólares, euros) |
+| `NotificationParser` | Montos en formato argentino (`1.500,50`), variantes del texto, puntuación, descriptores con `*`, notificaciones que **no** son pagos (saldo, transferencias, promos), título y cuerpo por separado, compra sin monto, pagos rechazados, monedas (pesos, dólares, euros), transferencias |
 | `CategorizarGastoUseCase` | Palabras clave por defecto, mayúsculas, fallback a *Otros*, falsos positivos de palabras cortas, categorías creadas por el usuario |
 | `VerificarAlertaPresupuestoUseCase` | Bordes exactos del 80 % y 100 %, no repetir alertas, rearmado al borrar gastos, salto directo al 100 %, otras categorías y meses |
 | `EliminarCategoriaUseCase` | *Otros* protegida, categorías con gastos, borrado en cascada de presupuestos |

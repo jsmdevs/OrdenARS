@@ -4,9 +4,11 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import com.calvimonti.ordenars.data.local.dao.CategoriaDao
+import com.calvimonti.ordenars.data.local.dao.CategoriaRecordadaDao
 import com.calvimonti.ordenars.data.local.dao.GastoDao
 import com.calvimonti.ordenars.data.local.dao.PresupuestoDao
 import com.calvimonti.ordenars.data.local.entity.CategoriaEntity
+import com.calvimonti.ordenars.data.local.entity.CategoriaRecordadaEntity
 import com.calvimonti.ordenars.data.local.entity.GastoEntity
 import com.calvimonti.ordenars.data.local.entity.PresupuestoEntity
 import kotlinx.coroutines.flow.Flow
@@ -97,6 +99,20 @@ class FakePresupuestoDao : PresupuestoDao {
 
     override suspend fun eliminarPorCategoria(categoria: String) {
         tabla.value = tabla.value.filterNot { it.categoria == categoria }
+    }
+}
+
+class FakeCategoriaRecordadaDao : CategoriaRecordadaDao {
+    val tabla = mutableMapOf<String, String>()
+
+    override suspend fun guardar(recordada: CategoriaRecordadaEntity) {
+        tabla[recordada.clave] = recordada.categoria
+    }
+
+    override suspend fun obtener(clave: String): String? = tabla[clave]
+
+    override suspend fun eliminarPorCategoria(categoria: String) {
+        tabla.values.removeAll { it == categoria }
     }
 }
 

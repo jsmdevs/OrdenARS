@@ -32,6 +32,16 @@ object NotificationParser {
     // Anclado al principio para no tomar promos ("20% en tu compra de $5.000 en X").
     private val REGEX_TU_COMPRA = Regex("""^\s*[Tt]u\s+compra\s+de\s+$MONTO\s+en\s+(.+)""")
 
+    // Santander: título "Transferiste con éxito", texto "Enviaste $ 20.000,00 a
+    // ANA PEREZ.". "Transferiste $X a ..." es la variante esperable en otras.
+    private val REGEX_TRANSFERENCIA = Regex("""(?:[Ee]nviaste|[Tt]ransferiste)\s+$MONTO\s+a\s+(.+)""")
+
+    // Un punto después de una abreviatura ("J. Perez", "Ma. Laura") es parte del nombre.
+    private val REGEX_FIN_DESTINATARIO = Regex("""(?<=\p{L}{3})[.!]\s+(?=[\p{Lu}¡¿])""")
+
+    // "a tu cuenta", "a tu CVU": plata que no salió del usuario.
+    private val REGEX_DESTINO_PROPIO = Regex("""^(?:tus?|vos)(?!\p{L}).*""", RegexOption.IGNORE_CASE)
+
     // Separa el comercio de lo que sigue: " fue aprobada", ". Saldo disponible...".
     private val REGEX_FIN_COMERCIO = Regex("""\s+(?:fue|ha sido|est[aá])\s+(\p{L}+)|[.!]\s+(?=[\p{Lu}¡¿])""")
     private val REGEX_ESTADO_APROBADO =
@@ -89,6 +99,14 @@ object NotificationParser {
         val estado = fin?.groupValues?.get(1).orEmpty()
         if (estado.isNotEmpty() && !REGEX_ESTADO_APROBADO.matches(estado)) return null
         return armarGasto(match, comercio = if (fin == null) resto else resto.take(fin.range.first))
+    }
+
+    /** Transferencia enviada a otra persona; la descripción es el destinatario. */
+    fun parsearTransferencia(texto: String): GastoDetectado? {
+        val match = REGEX_TRANSFERENCIA.find(texto.conEspaciosComunes()) ?: return null
+        val destinatario = match.groupValues[4].split(REGEX_FIN_DESTINATARIO, limit = 2).first()
+        if (REGEX_DESTINO_PROPIO.matches(destinatario)) return null
+        return armarGasto(match, comercio = destinatario)
     }
 
     private fun armarGasto(match: MatchResult, comercio: String): GastoDetectado? {

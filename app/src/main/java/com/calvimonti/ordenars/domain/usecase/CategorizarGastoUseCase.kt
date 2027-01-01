@@ -1,5 +1,6 @@
 package com.calvimonti.ordenars.domain.usecase
 
+import com.calvimonti.ordenars.data.repository.CategoriaRecordadaRepository
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
@@ -13,14 +14,17 @@ private const val CATEGORIA_POR_DEFECTO = "Otros"
 private const val LARGO_MAXIMO_PALABRA_COMPLETA = 3
 
 /**
- * Busca, entre las categorías guardadas, la primera cuya lista de
+ * Si el usuario ya eligió a mano una categoría para ese comercio, usa esa.
+ * Si no, busca, entre las categorías guardadas, la primera cuya lista de
  * palabras clave aparezca (sin importar mayúsculas) dentro de la
  * descripción del gasto. Si ninguna matchea, cae en "Otros".
  */
 class CategorizarGastoUseCase @Inject constructor(
-    private val categoriaRepository: CategoriaRepository
+    private val categoriaRepository: CategoriaRepository,
+    private val categoriaRecordadaRepository: CategoriaRecordadaRepository
 ) {
     suspend operator fun invoke(descripcion: String): String {
+        categoriaRecordadaRepository.obtener(descripcion)?.let { return it }
         val texto = descripcion.lowercase()
         val categorias = categoriaRepository.obtenerTodas().first()
         val categoria = categorias.firstOrNull { categoria ->

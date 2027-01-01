@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.map
 
 private val BILLETERAS_DESHABILITADAS = stringSetPreferencesKey("billeteras_deshabilitadas")
 private val ONBOARDING_COMPLETADO = booleanPreferencesKey("onboarding_completado")
+private val NOMBRE_PROPIO = stringPreferencesKey("nombre_propio")
 private val ALERTAS_PRESUPUESTO_DISPARADAS = stringSetPreferencesKey("alertas_presupuesto_disparadas")
 
 /**
@@ -40,6 +42,13 @@ class PreferenciasRepository @Inject constructor(
                 actuales + paqueteBilletera
             }
         }
+    }
+
+    /** Nombre del usuario, para no contar como gasto lo que se transfiere a sí mismo. */
+    fun nombrePropio(): Flow<String> = dataStore.data.map { prefs -> prefs[NOMBRE_PROPIO].orEmpty() }
+
+    suspend fun setNombrePropio(nombre: String) {
+        dataStore.edit { prefs -> prefs[NOMBRE_PROPIO] = nombre }
     }
 
     fun onboardingCompletado(): Flow<Boolean> =

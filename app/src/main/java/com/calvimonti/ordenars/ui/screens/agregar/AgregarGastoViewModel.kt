@@ -3,6 +3,7 @@ package com.calvimonti.ordenars.ui.screens.agregar
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.calvimonti.ordenars.data.repository.CategoriaRecordadaRepository
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Gasto
@@ -25,6 +26,7 @@ class AgregarGastoViewModel @Inject constructor(
     categoriaRepository: CategoriaRepository,
     private val registrarGastoUseCase: RegistrarGastoUseCase,
     private val verificarAlertaPresupuestoUseCase: VerificarAlertaPresupuestoUseCase,
+    private val categoriaRecordadaRepository: CategoriaRecordadaRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -95,6 +97,9 @@ class AgregarGastoViewModel @Inject constructor(
                     moneda = _moneda.value
                 )
             )
+            if (_descripcion.value.isNotBlank()) {
+                categoriaRecordadaRepository.recordar(_descripcion.value, categoria)
+            }
             verificarAlertaPresupuestoUseCase(categoria)
             _gastoGuardado.value = true
         }

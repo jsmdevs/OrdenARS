@@ -1,5 +1,6 @@
 package com.calvimonti.ordenars.domain.usecase
 
+import com.calvimonti.ordenars.data.repository.CategoriaRecordadaRepository
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
@@ -7,6 +8,7 @@ import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.OrigenGasto
 import com.calvimonti.ordenars.domain.model.Presupuesto
 import com.calvimonti.ordenars.fakes.FakeCategoriaDao
+import com.calvimonti.ordenars.fakes.FakeCategoriaRecordadaDao
 import com.calvimonti.ordenars.fakes.FakeGastoDao
 import com.calvimonti.ordenars.fakes.FakePresupuestoDao
 import kotlinx.coroutines.flow.first
@@ -23,10 +25,20 @@ class EliminarCategoriaUseCaseTest {
     private val categorias = CategoriaRepository(FakeCategoriaDao())
     private val gastos = GastoRepository(FakeGastoDao())
     private val presupuestos = PresupuestoRepository(FakePresupuestoDao())
-    private val eliminar = EliminarCategoriaUseCase(categorias, gastos, presupuestos)
+    private val recordadas = CategoriaRecordadaRepository(FakeCategoriaRecordadaDao())
+    private val eliminar = EliminarCategoriaUseCase(categorias, gastos, presupuestos, recordadas)
 
     @Before
     fun sembrar() = runTest { categorias.sembrarPorDefectoSiVacio() }
+
+    @Test
+    fun `al borrar una categoria se olvida de los comercios que la usaban`() = runTest {
+        recordadas.recordar("Kiosco", "Salud")
+        recordadas.recordar("Uber", "Transporte")
+        eliminar("Salud")
+        assertNull(recordadas.obtener("Kiosco"))
+        assertEquals("Transporte", recordadas.obtener("Uber"))
+    }
 
     @Test
     fun `no deja borrar Otros porque es el fallback del categorizador`() = runTest {

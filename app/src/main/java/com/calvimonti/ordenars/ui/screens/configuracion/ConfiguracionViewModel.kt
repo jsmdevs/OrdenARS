@@ -43,6 +43,10 @@ class ConfiguracionViewModel @Inject constructor(
     val billeterasDeshabilitadas: StateFlow<Set<String>> = preferenciasRepository.billeterasDeshabilitadas()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
+    /** null hasta que se lee, para no mostrar el campo vacío por un instante. */
+    val nombrePropio: StateFlow<String?> = preferenciasRepository.nombrePropio()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     private val _archivoExportado = MutableStateFlow<Uri?>(null)
     val archivoExportado: StateFlow<Uri?> = _archivoExportado.asStateFlow()
 
@@ -61,6 +65,10 @@ class ConfiguracionViewModel @Inject constructor(
         viewModelScope.launch {
             preferenciasRepository.setBilleteraHabilitada(paqueteBilletera, habilitada)
         }
+    }
+
+    fun setNombrePropio(nombre: String) {
+        viewModelScope.launch { preferenciasRepository.setNombrePropio(nombre) }
     }
 
     fun exportarCsv() {

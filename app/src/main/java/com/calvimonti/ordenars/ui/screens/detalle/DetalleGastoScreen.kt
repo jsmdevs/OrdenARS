@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -38,10 +39,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.GastoPorCategoria
 import com.calvimonti.ordenars.domain.model.OrigenGasto
 import com.calvimonti.ordenars.ui.components.colorSemaforoPresupuesto
@@ -51,6 +54,7 @@ import com.calvimonti.ordenars.ui.theme.BorderSutil
 import com.calvimonti.ordenars.ui.theme.FondoCard
 import com.calvimonti.ordenars.ui.theme.FondoPrincipal
 import com.calvimonti.ordenars.ui.theme.FondoSecundario
+import com.calvimonti.ordenars.ui.theme.Primario
 import com.calvimonti.ordenars.ui.theme.TextoPrimario
 import com.calvimonti.ordenars.ui.theme.TextoSecundario
 import java.text.SimpleDateFormat
@@ -67,6 +71,8 @@ fun DetalleGastoScreen(
     val gasto by viewModel.gasto.collectAsStateWithLifecycle()
     val categoria by viewModel.categoria.collectAsStateWithLifecycle()
     val presupuestoDeCategoria by viewModel.presupuestoDeCategoria.collectAsStateWithLifecycle()
+    val categorias by viewModel.categorias.collectAsStateWithLifecycle()
+    var mostrarSelectorCategoria by remember { mutableStateOf(false) }
     var mostrarConfirmarBorrado by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -120,7 +126,12 @@ fun DetalleGastoScreen(
                     .clip(RoundedCornerShape(16.dp))
                     .background(FondoCard)
             ) {
-                FilaDetalle(etiqueta = "Categoría") {
+                FilaDetalle(
+                    etiqueta = "Categoría",
+                    modifier = Modifier.clickable(onClickLabel = "Cambiar categoría") {
+                        mostrarSelectorCategoria = true
+                    }
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
@@ -135,8 +146,10 @@ fun DetalleGastoScreen(
                         Text(
                             gastoActual.categoria,
                             style = MaterialTheme.typography.bodyLarge,
-                            color = TextoPrimario
+                            color = TextoPrimario,
+                            modifier = Modifier.weight(1f)
                         )
+                        Text("Cambiar", style = MaterialTheme.typography.labelMedium, color = Primario)
                     }
                 }
                 Divisor()
@@ -201,6 +214,24 @@ fun DetalleGastoScreen(
         }
     }
 
+    val gastoAEditar = gasto
+    if (mostrarSelectorCategoria && gastoAEditar != null) {
+        SelectorCategoria(
+            categorias = categorias,
+            actual = gastoAEditar.categoria,
+            aclaracion = if (gastoAEditar.descripcion != gastoAEditar.categoria) {
+                "También se va a usar en los próximos gastos de ${gastoAEditar.descripcion}."
+            } else {
+                null
+            },
+            onElegir = { nombre ->
+                mostrarSelectorCategoria = false
+                viewModel.cambiarCategoria(nombre)
+            },
+            onCancelar = { mostrarSelectorCategoria = false }
+        )
+    }
+
     if (mostrarConfirmarBorrado) {
         AlertDialog(
             onDismissRequest = { mostrarConfirmarBorrado = false },
@@ -250,8 +281,61 @@ private fun EncabezadoDetalle(onVolver: () -> Unit) {
 }
 
 @Composable
-private fun FilaDetalle(etiqueta: String, contenido: @Composable () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+private fun SelectorCategoria(
+    categorias: List<Categoria>,
+    actual: String,
+    aclaracion: String?,
+    onElegir: (String) -> Unit,
+    onCancelar: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onCancelar,
+        title = { Text("Elegí la categoría") },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                if (aclaracion != null) {
+                    Text(aclaracion)
+                    Spacer(Modifier.height(12.dp))
+                }
+                categorias.forEach { categoria ->
+                    val seleccionada = categoria.nombre == actual
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .selectable(
+                                selected = seleccionada,
+                                role = Role.RadioButton,
+                                onClick = { onElegir(categoria.nombre) }
+                            )
+                            .padding(vertical = 12.dp, horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(categoria.icono, style = MaterialTheme.typography.bodyLarge)
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            categoria.nombre,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (seleccionada) FontWeight.Bold else null,
+                            color = if (seleccionada) Primario else TextoPrimario
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onCancelar) { Text("Cancelar") }
+        }
+    )
+}
+
+@Composable
+private fun FilaDetalle(
+    etiqueta: String,
+    modifier: Modifier = Modifier,
+    contenido: @Composable () -> Unit
+) {
+    Column(modifier = modifier.fillMaxWidth().padding(16.dp)) {
         Text(etiqueta, style = MaterialTheme.typography.bodySmall, color = TextoSecundario)
         Spacer(Modifier.height(6.dp))
         contenido()

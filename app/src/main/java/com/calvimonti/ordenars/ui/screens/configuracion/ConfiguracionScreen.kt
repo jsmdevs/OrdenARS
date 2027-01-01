@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -37,6 +38,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -58,6 +61,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -95,6 +99,7 @@ fun ConfiguracionScreen(
     val notificacionesHabilitadas by viewModel.notificacionesHabilitadas.collectAsStateWithLifecycle()
     val cantidadCategorias by viewModel.cantidadCategorias.collectAsStateWithLifecycle()
     val billeterasDeshabilitadas by viewModel.billeterasDeshabilitadas.collectAsStateWithLifecycle()
+    val nombrePropio by viewModel.nombrePropio.collectAsStateWithLifecycle()
     val archivoExportado by viewModel.archivoExportado.collectAsStateWithLifecycle()
     val historialLimpiado by viewModel.historialLimpiado.collectAsStateWithLifecycle()
 
@@ -152,6 +157,10 @@ fun ConfiguracionScreen(
             }
 
             item { SeccionAlertasPresupuesto() }
+
+            nombrePropio?.let { nombre ->
+                item { SeccionTransferencias(nombreGuardado = nombre, onNombreChange = viewModel::setNombrePropio) }
+            }
 
             item {
                 SeccionBilleteras(
@@ -339,6 +348,40 @@ private fun SeccionAlertasPresupuesto() {
                         Text("Configurar permiso en Android", style = MaterialTheme.typography.labelMedium, color = Primario)
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeccionTransferencias(nombreGuardado: String, onNombreChange: (String) -> Unit) {
+    // Estado propio: si el campo leyera lo guardado, el cursor saltaría al escribir.
+    var nombre by remember { mutableStateOf(nombreGuardado) }
+    Column {
+        TituloSeccion("Transferencias")
+        OrdenARSCard(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                OutlinedTextField(
+                    value = nombre,
+                    onValueChange = {
+                        nombre = it
+                        onNombreChange(it)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Tu nombre completo") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = TextoPrimario,
+                        unfocusedTextColor = TextoPrimario
+                    )
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Como aparece en los avisos de tu banco. Las transferencias a tu nombre no se cuentan como gasto.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextoSecundario
+                )
             }
         }
     }

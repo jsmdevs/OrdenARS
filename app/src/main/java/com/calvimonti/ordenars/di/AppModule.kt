@@ -8,6 +8,7 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import com.calvimonti.ordenars.data.local.OrdenARSDatabase
 import com.calvimonti.ordenars.data.local.dao.CategoriaDao
+import com.calvimonti.ordenars.data.local.dao.CategoriaRecordadaDao
 import com.calvimonti.ordenars.data.local.dao.GastoDao
 import com.calvimonti.ordenars.data.local.dao.PresupuestoDao
 import dagger.Module
@@ -35,6 +36,10 @@ object AppModule {
 
     @Provides
     fun proveerPresupuestoDao(baseDatos: OrdenARSDatabase): PresupuestoDao = baseDatos.presupuestoDao()
+
+    @Provides
+    fun proveerCategoriaRecordadaDao(baseDatos: OrdenARSDatabase): CategoriaRecordadaDao =
+        baseDatos.categoriaRecordadaDao()
 
     @Provides
     @Singleton

@@ -11,6 +11,7 @@ import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.GastoPorCategoria
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.soloEnPesos
+import com.calvimonti.ordenars.domain.usecase.CambiarCategoriaUseCase
 import com.calvimonti.ordenars.domain.usecase.VerificarAlertaPresupuestoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Calendar
@@ -27,6 +28,7 @@ class DetalleGastoViewModel @Inject constructor(
     categoriaRepository: CategoriaRepository,
     presupuestoRepository: PresupuestoRepository,
     private val verificarAlertaPresupuestoUseCase: VerificarAlertaPresupuestoUseCase,
+    private val cambiarCategoriaUseCase: CambiarCategoriaUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -40,6 +42,9 @@ class DetalleGastoViewModel @Inject constructor(
 
     val gasto: StateFlow<Gasto?> = gastoRepository.obtenerPorId(gastoId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val categorias: StateFlow<List<Categoria>> = categoriaRepository.obtenerTodas()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     // La categoría del gasto (para el ícono y el color) — se resuelve por
     // nombre contra la lista de categorías, igual que en el resto de la app.
@@ -77,6 +82,11 @@ class DetalleGastoViewModel @Inject constructor(
             montoPresupuestado = presupuesto.montoMaximo
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun cambiarCategoria(nombre: String) {
+        val actual = gasto.value ?: return
+        viewModelScope.launch { cambiarCategoriaUseCase(actual, nombre) }
+    }
 
     fun eliminar(alTerminar: () -> Unit) {
         val actual = gasto.value ?: return

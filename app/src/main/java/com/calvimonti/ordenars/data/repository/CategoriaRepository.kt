@@ -34,6 +34,10 @@ class CategoriaRepository @Inject constructor(
         return true
     }
 
+    suspend fun crearSiFalta(categoria: Categoria) {
+        categoriaDao.insertarTodas(listOf(categoria.aEntidad())) // ignora las que ya existen
+    }
+
     suspend fun actualizar(categoria: Categoria) {
         categoriaDao.actualizar(categoria.aEntidad())
     }

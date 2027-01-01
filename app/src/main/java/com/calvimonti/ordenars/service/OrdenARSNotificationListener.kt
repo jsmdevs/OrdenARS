@@ -6,7 +6,9 @@ import android.service.notification.StatusBarNotification
 import com.calvimonti.ordenars.data.repository.PreferenciasRepository
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.OrigenGasto
+import com.calvimonti.ordenars.domain.model.esNombrePropio
 import com.calvimonti.ordenars.domain.usecase.CategorizarGastoUseCase
+import com.calvimonti.ordenars.domain.usecase.CategorizarTransferenciaUseCase
 import com.calvimonti.ordenars.domain.usecase.RegistrarGastoUseCase
 import com.calvimonti.ordenars.domain.usecase.VerificarAlertaPresupuestoUseCase
 import dagger.hilt.android.AndroidEntryPoint
@@ -28,6 +30,7 @@ import kotlinx.coroutines.launch
 class OrdenARSNotificationListener : NotificationListenerService() {
 
     @Inject lateinit var categorizarGastoUseCase: CategorizarGastoUseCase
+    @Inject lateinit var categorizarTransferenciaUseCase: CategorizarTransferenciaUseCase
     @Inject lateinit var registrarGastoUseCase: RegistrarGastoUseCase
     @Inject lateinit var verificarAlertaPresupuestoUseCase: VerificarAlertaPresupuestoUseCase
     @Inject lateinit var preferenciasRepository: PreferenciasRepository
@@ -60,22 +63,35 @@ class OrdenARSNotificationListener : NotificationListenerService() {
             } else {
                 null
             }
-        if (gastoDetectado != null) {
+        val transferencia = if (gastoDetectado == null) {
+            NotificationParser.parsearTransferencia(textoCompleto)
+        } else {
+            null
+        }
+        val detectado = gastoDetectado ?: transferencia
+        if (detectado != null) {
             scopeServicio.launch {
                 val habilitada = preferenciasRepository.billeteraHabilitada(sbn.packageName).first()
                 if (!habilitada) return@launch
 
-                val categoria = categorizarGastoUseCase(gastoDetectado.descripcion)
+                val categoria = if (transferencia != null) {
+                    // Pasar plata entre cuentas propias no es un gasto.
+                    val nombrePropio = preferenciasRepository.nombrePropio().first()
+                    if (esNombrePropio(transferencia.descripcion, nombrePropio)) return@launch
+                    categorizarTransferenciaUseCase(transferencia.descripcion)
+                } else {
+                    categorizarGastoUseCase(detectado.descripcion)
+                }
                 registrarGastoUseCase(
                     Gasto(
-                        monto = gastoDetectado.monto,
-                        descripcion = gastoDetectado.descripcion,
+                        monto = detectado.monto,
+                        descripcion = detectado.descripcion,
                         categoria = categoria,
                         fecha = sbn.postTime,
                         origen = OrigenGasto.NOTIFICACION,
                         nombreBilletera = nombreBilletera,
                         textoOriginal = textoCompleto,
-                        moneda = gastoDetectado.moneda
+                        moneda = detectado.moneda
                     )
                 )
                 verificarAlertaPresupuestoUseCase(categoria)

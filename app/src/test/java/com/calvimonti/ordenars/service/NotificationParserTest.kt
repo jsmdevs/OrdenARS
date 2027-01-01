@@ -172,6 +172,31 @@ class NotificationParserTest {
         ).forEach { assertNull(it, NotificationParser.parsearTuCompra("AstroPay", it)) }
     }
 
+    // --- parsearTransferencia ---------------------------------------------------
+
+    @Test
+    fun `transferencia enviada extrae monto y destinatario`() {
+        mapOf(
+            "Transferiste con éxito Enviaste \$ 20.000,00 a Ana Perez." to GastoDetectado(20000.0, "Ana Perez"),
+            "Transferiste \$5.000 a J. Perez. Ver comprobante" to GastoDetectado(5000.0, "J. Perez"),
+            "Enviaste 10.50 USD a Ana Perez" to GastoDetectado(10.5, "Ana Perez", Moneda.USD),
+        ).forEach { (texto, esperado) ->
+            assertEquals(texto, esperado, NotificationParser.parsearTransferencia(texto))
+        }
+    }
+
+    @Test
+    fun `lo que se recibe o va a una cuenta propia no es una transferencia enviada`() {
+        listOf(
+            "Te transfirieron \$5.000",
+            "Recibiste \$3.000 de Ana Perez",
+            "Ana Perez te envió \$3.000",
+            "Transferiste \$5.000 a tu cuenta de Santander",
+            "Transferiste con éxito",
+            "Pagaste \$1.500 en Kiosco",
+        ).forEach { assertNull(it, NotificationParser.parsearTransferencia(it)) }
+    }
+
     // --- esRechazo (textos de ejemplo, no de notificaciones reales) ----------
 
     @Test

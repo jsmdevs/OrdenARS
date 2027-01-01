@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "a14f6451feab600de8da2feaf4f1642f",
+    "identityHash": "2f30c5165b45c993c80c1c633e9d9d73",
     "entities": [
       {
         "tableName": "gastos",
@@ -169,12 +169,38 @@
         },
         "indices": [],
         "foreignKeys": []
+      },
+      {
+        "tableName": "categorias_recordadas",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`clave` TEXT NOT NULL, `categoria` TEXT NOT NULL, PRIMARY KEY(`clave`))",
+        "fields": [
+          {
+            "fieldPath": "clave",
+            "columnName": "clave",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "categoria",
+            "columnName": "categoria",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "clave"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
       }
     ],
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'a14f6451feab600de8da2feaf4f1642f')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '2f30c5165b45c993c80c1c633e9d9d73')"
     ]
   }
 }

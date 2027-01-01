@@ -21,7 +21,12 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
 - `domain/model/Gasto.kt`, `data/local/entity/GastoEntity.kt`: modelo y tabla.
 - `domain/model/Moneda.kt`: ARS, USD (incluye USDC) y EUR. Los totales nunca mezclan monedas (`totalPorMoneda`,
   `resumirPorMoneda`) y los presupuestos cuentan solo pesos (`soloEnPesos`).
-- `data/local/`, `di/AppModule.kt`: Room, versión 2. La migración 1 a 2 es automática y agrega `gastos.moneda`.
+- `data/local/`, `di/AppModule.kt`: Room, versión 2. La migración 1 a 2 es automática y agrega `gastos.moneda`
+  y `categorias_recordadas`.
+- `domain/usecase/CambiarCategoriaUseCase.kt`, `CategorizarGastoUseCase.kt`, `CategorizarTransferenciaUseCase.kt`: la categoría
+  que el usuario elige para un comercio o destinatario se recuerda y gana sobre las palabras clave.
+- `domain/model/NombrePersona.kt`: reconoce transferencias al propio usuario. Su nombre se carga en Configuración:
+  no ponerlo en el código, los tests ni el PR.
 - `ui/screens/configuracion/ConfiguracionViewModel.kt`: exportación a CSV.
 - Más detalle en `docs/ARQUITECTURA.md`.
 
@@ -43,7 +48,7 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
 
 1. **Avisos reales de AstroPay y ARQ.** La frase de compra aprobada de AstroPay (`parsearTuCompra`) es una
    suposición basada en un aviso de rechazo. En ARQ (`com.dolarapp`), un "$" solo se guarda como pesos: falta
-   ver un aviso real. Pedir los textos sin datos personales.
+   ver un aviso real. De transferencias solo se vio el de Santander. Pedir los textos sin datos personales.
 2. **Firma fija.** El código y el workflow ya firman `OrdenARS-firmado` en cada push a `main` (ver `docs/FIRMA.md`).
    Los secretos ya están cargados. Falta comprobar que una actualización se instale sin desinstalar (la 1.1 es la primera).
    Subir `versionCode` y `versionName` en cada actualización.
