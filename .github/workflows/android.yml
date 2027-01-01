@@ -40,3 +40,36 @@ jobs:
         with:
           name: OrdenARS-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      # Solo en main: los pull requests nunca reciben la clave.
+      - name: Compilar APK firmado
+        id: firmado
+        if: github.event_name == 'push'
+        env:
+          CLAVE_BASE64: ${{ secrets.ORDENARS_KEYSTORE_BASE64 }}
+          ORDENARS_KEYSTORE_PASSWORD: ${{ secrets.ORDENARS_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$CLAVE_BASE64" ] && [ -z "$ORDENARS_KEYSTORE_PASSWORD" ]; then
+            echo "::warning::Faltan los secretos de firma: no se genera el APK firmado. Ver docs/FIRMA.md"
+            exit 0
+          fi
+          if [ -z "$CLAVE_BASE64" ] || [ -z "$ORDENARS_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Falta uno de los dos secretos de firma. Ver docs/FIRMA.md"
+            exit 1
+          fi
+          export ORDENARS_KEYSTORE_FILE="$RUNNER_TEMP/ordenars.p12"
+          trap 'rm -f "$ORDENARS_KEYSTORE_FILE"' EXIT
+          (umask 077; printf '%s' "$CLAVE_BASE64" | base64 -d > "$ORDENARS_KEYSTORE_FILE")
+          unset CLAVE_BASE64
+          ./gradlew --no-daemon assembleRelease
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
+          echo "listo=si" >> "$GITHUB_OUTPUT"
+
+      - name: Subir APK firmado
+        if: steps.firmado.outputs.listo == 'si'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: OrdenARS-firmado
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
