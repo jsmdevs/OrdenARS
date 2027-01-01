@@ -41,6 +41,7 @@ fun escribirCopia(copia: CopiaSeguridad): String = JSONObject()
             .put("billetera", gasto.nombreBilletera)
             .put("textoOriginal", gasto.textoOriginal)
             .put("comercio", gasto.comercio)
+            .put("suscripcion", gasto.suscripcion)
     })
     .put("categorias", copia.categorias.aJson { categoria ->
         JSONObject()
@@ -63,6 +64,7 @@ fun escribirCopia(copia: CopiaSeguridad): String = JSONObject()
             .put("nombre", comercio.nombre)
             .apply { comercio.logo?.let { put("logo", Base64.getEncoder().encodeToString(it)) } }
     })
+    .put("suscripciones", JSONArray(copia.suscripciones.toList()))
     .apply {
         copia.configuracion?.let { configuracion ->
             put("configuracion", JSONObject()
@@ -100,6 +102,7 @@ fun leerCopia(texto: String): CopiaSeguridad {
             },
             // No están en las copias hechas antes de que existieran los logos.
             comercios = raiz.optJSONArray("comercios")?.objetos().orEmpty().map { it.aComercio() },
+            suscripciones = raiz.optJSONArray("suscripciones")?.textos().orEmpty().toSet(),
             configuracion = raiz.optJSONObject("configuracion")?.let {
                 CopiaSeguridad.Configuracion(
                     nombrePropio = it.getString("nombrePropio"),
@@ -126,7 +129,8 @@ private fun JSONObject.aGasto() = Gasto(
     origen = OrigenGasto.valueOf(getString("origen")),
     nombreBilletera = nombreActualDeBilletera(getString("billetera")),
     textoOriginal = getString("textoOriginal"),
-    comercio = optString("comercio")
+    comercio = optString("comercio"),
+    suscripcion = optBoolean("suscripcion")
 )
 
 private fun JSONObject.aComercio(): Comercio {

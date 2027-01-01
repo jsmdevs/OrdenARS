@@ -129,6 +129,7 @@ palabra clave vacía se ignora.
 | 🎮 Entretenimiento | Netflix, Spotify, Steam, cine |
 | 💡 Servicios | Edesur, Edenor, Metrogas, Telecom, Personal, Movistar |
 | 💊 Salud | farmacia, médico, clínica, OSDE, Swiss Medical |
+| 💼 Productividad | ChatGPT, OpenAI, Claude.ai, Notion, Microsoft 365 |
 | 📦 Otros | (fallback) |
 
 ---
@@ -139,11 +140,15 @@ palabra clave vacía se ignora.
 
 | Tabla | Clave primaria | Contenido |
 |---|---|---|
-| `gastos` | `id` autogenerado | monto, moneda (`ARS` / `USD` / `EUR`), descripción, categoría, fecha (epoch ms), origen (`MANUAL` / `NOTIFICACION`), billetera, texto original y nombre puesto a un gasto sin comercio |
+| `gastos` | `id` autogenerado | monto, moneda (`ARS` / `USD` / `EUR`), descripción, categoría, fecha (epoch ms), origen (`MANUAL` / `NOTIFICACION`), billetera, texto original, nombre puesto a un gasto sin comercio y si es una suscripción |
 | `categorias` | `nombre` | ícono (emoji), color (hex) y palabras clave (JSON) |
 | `presupuestos` | `categoria` + `mes` + `anio` | monto máximo |
 | `categorias_recordadas` | `clave` (comercio o destinatario normalizado) | categoría que eligió el usuario |
 | `comercios` | `clave` (la misma) | nombre y logo (JPEG de 192 px) que eligió el usuario |
+| `suscripciones` | `clave` (la misma) | comercios cuyos próximos gastos se guardan como suscripción |
+
+Cada gasto tiene una sola categoría y, aparte, es una suscripción o una compra
+única. Así ningún gasto suma dos veces en los gráficos ni en los presupuestos.
 
 El esquema se exporta a [`app/schemas/`](../app/schemas) y está versionado
 para poder escribir migraciones sin pérdida de datos.

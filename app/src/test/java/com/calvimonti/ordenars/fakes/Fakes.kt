@@ -8,11 +8,13 @@ import com.calvimonti.ordenars.data.local.dao.CategoriaRecordadaDao
 import com.calvimonti.ordenars.data.local.dao.ComercioDao
 import com.calvimonti.ordenars.data.local.dao.GastoDao
 import com.calvimonti.ordenars.data.local.dao.PresupuestoDao
+import com.calvimonti.ordenars.data.local.dao.SuscripcionDao
 import com.calvimonti.ordenars.data.local.entity.CategoriaEntity
 import com.calvimonti.ordenars.data.local.entity.CategoriaRecordadaEntity
 import com.calvimonti.ordenars.data.local.entity.ComercioEntity
 import com.calvimonti.ordenars.data.local.entity.GastoEntity
 import com.calvimonti.ordenars.data.local.entity.PresupuestoEntity
+import com.calvimonti.ordenars.data.local.entity.SuscripcionEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -130,6 +132,20 @@ class FakeComercioDao : ComercioDao {
     }
 
     override fun obtenerTodos(): Flow<List<ComercioEntity>> = tabla
+}
+
+class FakeSuscripcionDao : SuscripcionDao {
+    val tabla = MutableStateFlow<List<String>>(emptyList())
+
+    override suspend fun guardar(suscripcion: SuscripcionEntity) {
+        tabla.value = (tabla.value + suscripcion.clave).distinct()
+    }
+
+    override suspend fun eliminar(clave: String) {
+        tabla.value = tabla.value - clave
+    }
+
+    override fun obtenerTodas(): Flow<List<String>> = tabla
 }
 
 class FakeDataStore : DataStore<Preferences> {

@@ -41,6 +41,11 @@ object RutasOrdenARS {
     const val DASHBOARD = "dashboard"
     const val CATEGORIAS = "categorias"
     const val HISTORIAL = "historial"
+
+    /** Con un tipo de consumo, abre los de ese tipo de este mes. */
+    const val HISTORIAL_RUTA = "$HISTORIAL?suscripcion={suscripcion}"
+    fun historialDelMes(suscripcion: Boolean): String = "$HISTORIAL?suscripcion=$suscripcion"
+
     const val AGREGAR = "agregar"
     const val PRESUPUESTO = "presupuesto"
 

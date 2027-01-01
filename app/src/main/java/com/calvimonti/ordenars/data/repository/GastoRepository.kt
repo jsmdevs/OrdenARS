@@ -63,7 +63,8 @@ private fun GastoEntity.aDominio(): Gasto = Gasto(
     nombreBilletera = nombreActualDeBilletera(nombreBilletera),
     textoOriginal = textoOriginal,
     moneda = Moneda.valueOf(moneda),
-    comercio = comercio
+    comercio = comercio,
+    suscripcion = suscripcion
 )
 
 private fun Gasto.aEntidad(): GastoEntity = GastoEntity(
@@ -76,5 +77,6 @@ private fun Gasto.aEntidad(): GastoEntity = GastoEntity(
     nombreBilletera = nombreBilletera,
     textoOriginal = textoOriginal,
     moneda = moneda.name,
-    comercio = comercio
+    comercio = comercio,
+    suscripcion = suscripcion
 )

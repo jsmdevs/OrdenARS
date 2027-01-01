@@ -4,6 +4,7 @@ import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.calvimonti.ordenars.data.repository.PreferenciasRepository
+import com.calvimonti.ordenars.data.repository.SuscripcionRepository
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.OrigenGasto
 import com.calvimonti.ordenars.domain.model.SIN_COMERCIO
@@ -35,6 +36,7 @@ class OrdenARSNotificationListener : NotificationListenerService() {
     @Inject lateinit var registrarGastoUseCase: RegistrarGastoUseCase
     @Inject lateinit var verificarAlertaPresupuestoUseCase: VerificarAlertaPresupuestoUseCase
     @Inject lateinit var preferenciasRepository: PreferenciasRepository
+    @Inject lateinit var suscripcionRepository: SuscripcionRepository
     @Inject lateinit var notificadorCompraDetectada: NotificadorCompraDetectada
 
     // onNotificationPosted no es suspend, así que necesitamos un scope propio
@@ -96,7 +98,8 @@ class OrdenARSNotificationListener : NotificationListenerService() {
                         origen = OrigenGasto.NOTIFICACION,
                         nombreBilletera = nombreBilletera,
                         textoOriginal = textoCompleto,
-                        moneda = detectado.moneda
+                        moneda = detectado.moneda,
+                        suscripcion = suscripcionRepository.esSuscripcion(detectado.descripcion)
                     )
                 )
                 verificarAlertaPresupuestoUseCase(categoria)

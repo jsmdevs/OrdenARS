@@ -8,6 +8,7 @@ import com.calvimonti.ordenars.data.repository.ComercioRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PreferenciasRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
+import com.calvimonti.ordenars.data.repository.SuscripcionRepository
 import com.calvimonti.ordenars.domain.model.ArchivoInvalidoException
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Comercio
@@ -25,6 +26,7 @@ import com.calvimonti.ordenars.fakes.FakeComercioDao
 import com.calvimonti.ordenars.fakes.FakeDataStore
 import com.calvimonti.ordenars.fakes.FakeGastoDao
 import com.calvimonti.ordenars.fakes.FakePresupuestoDao
+import com.calvimonti.ordenars.fakes.FakeSuscripcionDao
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
@@ -41,9 +43,10 @@ class CopiaSeguridadUseCaseTest {
         val presupuestos = PresupuestoRepository(FakePresupuestoDao())
         val recordadas = CategoriaRecordadaRepository(FakeCategoriaRecordadaDao())
         val comercios = ComercioRepository(FakeComercioDao())
+        val suscripciones = SuscripcionRepository(FakeSuscripcionDao())
         val preferencias = PreferenciasRepository(FakeDataStore())
         val copia = CopiaSeguridadUseCase(
-            gastos, categorias, presupuestos, recordadas, comercios, preferencias, Transaccion { it() }
+            gastos, categorias, presupuestos, recordadas, comercios, suscripciones, preferencias, Transaccion { it() }
         )
 
         suspend fun todosLosGastos() = gastos.obtenerTodos().first().map { it.copy(id = 0) }
@@ -52,7 +55,8 @@ class CopiaSeguridadUseCaseTest {
     private val fecha = 1_767_280_000_123L
     private val compra = Gasto(
         monto = 10.5, moneda = Moneda.USD, descripcion = "Café, \"El Ñandú\"\n☕", categoria = "Comida", fecha = fecha,
-        origen = OrigenGasto.NOTIFICACION, nombreBilletera = "AstroPay", textoOriginal = "Tu compra de 10.50 USD"
+        origen = OrigenGasto.NOTIFICACION, nombreBilletera = "AstroPay", textoOriginal = "Tu compra de 10.50 USD",
+        suscripcion = true
     )
     private val manual = Gasto(
         monto = 1500.0, descripcion = "Ana Perez", categoria = "Mascotas", fecha = fecha + 90_000, origen = OrigenGasto.MANUAL
@@ -67,6 +71,7 @@ class CopiaSeguridadUseCaseTest {
         recordadas.recordar("Ana Perez", "Mascotas")
         comercios.guardar(Comercio("cafe el nandu", "El Ñandú", LOGO))
         comercios.guardar(Comercio("ana perez", "Ana"))
+        suscripciones.recordar("Ana Perez")
         preferencias.setNombrePropio("Martín Gómez")
         preferencias.setBilleteraHabilitada("com.brubank", false)
         preferencias.setTema(Tema.OSCURO)
@@ -88,6 +93,7 @@ class CopiaSeguridadUseCaseTest {
         assertEquals("El Ñandú", comercios.getValue("cafe el nandu").nombre)
         assertArrayEquals(LOGO, comercios.getValue("cafe el nandu").logo)
         assertEquals("Ana" to null, comercios.getValue("ana perez").let { it.nombre to it.logo })
+        assertTrue(nuevo.suscripciones.esSuscripcion("ANA PEREZ"))
         assertEquals("Martín Gómez", nuevo.preferencias.nombrePropio().first())
         assertEquals(setOf("com.brubank"), nuevo.preferencias.billeterasDeshabilitadas().first())
         assertEquals(Tema.OSCURO, nuevo.preferencias.tema().first())
@@ -103,6 +109,17 @@ class CopiaSeguridadUseCaseTest {
         telefono.copia.importar(copia)
         assertEquals(Tema.CLARO, telefono.preferencias.tema().first())
         assertEquals(VistaConsumos.LISTA, telefono.preferencias.vistaConsumos().first())
+    }
+
+    @Test
+    fun `una copia de antes de las suscripciones trae todo como compra unica`() = runTest {
+        val copia = telefonoConDatos().copia.exportar()
+            .replace(Regex(",?\\s*\"suscripcion\": (true|false)"), "")
+            .replace(Regex(",?\\s*\"suscripciones\": \\[[^]]*]"), "").replace(Regex("\\{\\s*,"), "{")
+        assertTrue(copia, "suscripcion" !in copia)
+        val telefono = Telefono()
+        assertEquals(Resultado(importados = 2, repetidos = 0), telefono.copia.importar(copia))
+        assertTrue(telefono.todosLosGastos().none { it.suscripcion })
     }
 
     @Test

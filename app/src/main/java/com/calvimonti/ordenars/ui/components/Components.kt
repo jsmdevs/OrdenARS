@@ -225,7 +225,8 @@ fun <T> Segmentos(
     opciones: List<Pair<T, String>>,
     seleccionada: T,
     onElegir: (T) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    icono: (T) -> ImageVector? = { null }
 ) {
     Row(
         modifier = modifier
@@ -238,20 +239,19 @@ fun <T> Segmentos(
     ) {
         opciones.forEach { (valor, texto) ->
             val elegida = valor == seleccionada
-            Box(
+            val color = if (elegida) SobrePrimario else TextoPrimario
+            Row(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (elegida) Primario else Color.Transparent)
                     .selectable(selected = elegida, role = Role.RadioButton, onClick = { onElegir(valor) }),
-                contentAlignment = Alignment.Center
+                horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    texto,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (elegida) SobrePrimario else TextoPrimario
-                )
+                icono(valor)?.let { Icon(it, contentDescription = null, tint = color, modifier = Modifier.size(16.dp)) }
+                Text(texto, style = MaterialTheme.typography.labelMedium, color = color)
             }
         }
     }

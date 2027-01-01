@@ -258,4 +258,4 @@ private fun RowScope.FilaDeMonto(rebanada: RebanadaGrafico, total: Double, moned
     )
 }
 
-private fun porcentajeDe(valor: Double, total: Double): String = "${(valor / total * 100).roundToInt()}%"
+internal fun porcentajeDe(valor: Double, total: Double): String = "${(valor / total * 100).roundToInt()}%"

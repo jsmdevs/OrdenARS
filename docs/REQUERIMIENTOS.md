@@ -113,12 +113,13 @@ pendientes · ⬜ no implementado.
 |---|---|---|
 | RF-25 | La app lista todos los gastos, agrupados por fecha, del más reciente al más antiguo. | ✅ |
 | RF-26 | El usuario puede buscar gastos por texto de la descripción. | ✅ |
-| RF-27 | El usuario puede filtrar el historial por período (esta semana, este mes, últimos 3 meses, todos) y por categoría. | ✅ |
+| RF-27 | El usuario puede filtrar el historial por período (esta semana, este mes, últimos 3 meses, todos), por tipo de consumo y por categoría, y combinar los tres filtros. | ✅ |
 | RF-28 | El historial muestra el total y la cantidad de gastos del resultado filtrado. | ✅ |
 | RF-29 | El usuario puede eliminar un gasto deslizándolo (swipe). | ✅ |
 | RF-30 | Al tocar un gasto se abre una pantalla de detalle con monto, descripción, categoría, fecha completa y origen; si el gasto vino de una notificación, muestra además la billetera y el texto original. | ✅ |
-| RF-31 | Desde el detalle, el usuario puede eliminar el gasto con confirmación previa. | ✅ |
-| RF-31b | Desde el detalle, el usuario puede ponerle nombre y logo al comercio; valen para todos sus gastos y entran en la copia de seguridad. | ✅ |
+| RF-31 | Desde la edición de un gasto, el usuario puede eliminarlo con confirmación previa. | ✅ |
+| RF-31b | Desde la edición de un gasto, el usuario puede ponerle nombre y logo al comercio; valen para todos sus gastos y entran en la copia de seguridad. | ✅ |
+| RF-31d | Cada gasto es una suscripción o una compra única. El usuario lo marca al cargarlo o al editarlo, para ese solo o para todos los del comercio, y Estadísticas muestra cuánto se fue en cada tipo en el mes. | ✅ |
 
 ### 2.7 Presupuestos
 

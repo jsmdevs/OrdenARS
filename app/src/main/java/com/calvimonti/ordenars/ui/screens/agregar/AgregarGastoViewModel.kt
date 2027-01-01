@@ -6,11 +6,13 @@ import androidx.lifecycle.viewModelScope
 import com.calvimonti.ordenars.data.repository.CategoriaRecordadaRepository
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
+import com.calvimonti.ordenars.data.repository.SuscripcionRepository
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.MediosDePago
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
+import com.calvimonti.ordenars.domain.model.claveDeConsumo
 import com.calvimonti.ordenars.domain.model.mediosDePago
 import com.calvimonti.ordenars.domain.usecase.RegistrarGastoUseCase
 import com.calvimonti.ordenars.domain.usecase.VerificarAlertaPresupuestoUseCase
@@ -33,6 +35,7 @@ class AgregarGastoViewModel @Inject constructor(
     private val registrarGastoUseCase: RegistrarGastoUseCase,
     private val verificarAlertaPresupuestoUseCase: VerificarAlertaPresupuestoUseCase,
     private val categoriaRecordadaRepository: CategoriaRecordadaRepository,
+    private val suscripcionRepository: SuscripcionRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -54,6 +57,15 @@ class AgregarGastoViewModel @Inject constructor(
     private val _descripcion =
         MutableStateFlow(savedStateHandle.get<String>("descripcion").orEmpty())
     val descripcion: StateFlow<String> = _descripcion.asStateFlow()
+
+    private val _suscripcionElegida = MutableStateFlow<Boolean?>(null)
+
+    /** Mientras no elija, lo que haya marcado antes para ese comercio. */
+    val suscripcion: StateFlow<Boolean> = combine(
+        _suscripcionElegida, _descripcion, suscripcionRepository.obtenerTodas()
+    ) { elegida, descripcion, marcadas ->
+        elegida ?: (descripcion.isNotBlank() && claveDeConsumo(descripcion) in marcadas)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** Vacío si no lo eligió: es opcional. Se guarda donde los gastos automáticos guardan su billetera. */
     private val _medioDePago = MutableStateFlow("")
@@ -88,6 +100,10 @@ class AgregarGastoViewModel @Inject constructor(
         _categoriaSeleccionada.value = nombre
     }
 
+    fun onSuscripcionChange(nueva: Boolean) {
+        _suscripcionElegida.value = nueva
+    }
+
     fun onDescripcionChange(nuevo: String) {
         _descripcion.value = nuevo.take(100)
     }
@@ -104,6 +120,7 @@ class AgregarGastoViewModel @Inject constructor(
         val montoDouble = _monto.value.aNumero() ?: return
         val categoria = _categoriaSeleccionada.value ?: return
         if (montoDouble <= 0.0) return
+        val esSuscripcion = suscripcion.value
         viewModelScope.launch {
             registrarGastoUseCase(
                 Gasto(
@@ -113,11 +130,13 @@ class AgregarGastoViewModel @Inject constructor(
                     fecha = _fecha.value,
                     origen = OrigenGasto.MANUAL,
                     nombreBilletera = _medioDePago.value,
-                    moneda = _moneda.value
+                    moneda = _moneda.value,
+                    suscripcion = esSuscripcion
                 )
             )
             if (_descripcion.value.isNotBlank()) {
                 categoriaRecordadaRepository.recordar(_descripcion.value, categoria)
+                if (esSuscripcion) suscripcionRepository.recordar(_descripcion.value)
             }
             verificarAlertaPresupuestoUseCase(categoria)
             _gastoGuardado.value = true

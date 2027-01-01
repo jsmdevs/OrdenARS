@@ -72,7 +72,8 @@ private class Plantilla(
     val categoria: String,
     val billetera: String, // vacía: cargado a mano
     val montos: IntRange,
-    val moneda: Moneda = Moneda.ARS
+    val moneda: Moneda = Moneda.ARS,
+    val suscripcion: Boolean = false
 )
 
 private val PLANTILLAS = listOf(
@@ -81,12 +82,13 @@ private val PLANTILLAS = listOf(
     Plantilla("Juegos Ejemplo", "Entretenimiento", "AstroPay", 5..40, Moneda.USD),
     Plantilla("Súper Ejemplo", "Comida", "Ualá", 25_000..140_000),
     Plantilla("Farmacia Ejemplo", "Salud", "Brubank", 8_000..45_000),
-    Plantilla("Hosting Ejemplo", "Servicios", "AstroPay", 6..25, Moneda.EUR),
+    Plantilla("Hosting Ejemplo", "Servicios", "AstroPay", 6..25, Moneda.EUR, suscripcion = true),
     Plantilla("Ana Perez", "Transferencias", "Santander", 10_000..80_000),
     Plantilla("Kiosco Ejemplo", "Comida", "", 1_000..6_000),
     Plantilla("Internet Ejemplo", "Servicios", "Personal Pay", 28_000..36_000),
-    Plantilla("Música Ejemplo", "Entretenimiento", "Naranja X", 3_000..7_000),
-    Plantilla("Nube Ejemplo", "Servicios", "ARQ", 2..12, Moneda.USD),
+    Plantilla("Música Ejemplo", "Entretenimiento", "Naranja X", 3_000..7_000, suscripcion = true),
+    Plantilla("Nube Ejemplo", "Servicios", "ARQ", 2..12, Moneda.USD, suscripcion = true),
+    Plantilla("Asistente Ejemplo", "Productividad", "AstroPay", 15..25, Moneda.USD, suscripcion = true),
     Plantilla(SIN_COMERCIO, "Otros", "MODO", 2_000..30_000),
     Plantilla("Librería Ejemplo", "Otros", "Galicia", 9_000..60_000)
 )
@@ -111,7 +113,8 @@ internal fun generarEjemplos(ahora: Long): List<Gasto> {
             fecha = minOf(fecha, ahora), // el de hoy no puede quedar en el futuro
             origen = if (plantilla.billetera.isEmpty()) OrigenGasto.MANUAL else OrigenGasto.NOTIFICACION,
             nombreBilletera = plantilla.billetera,
-            textoOriginal = MARCA_DE_EJEMPLO
+            textoOriginal = MARCA_DE_EJEMPLO,
+            suscripcion = plantilla.suscripcion
         )
     }
 }

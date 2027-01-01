@@ -133,7 +133,27 @@ fun BilleteraOCategoria(gasto: Gasto) {
             style = MaterialTheme.typography.bodySmall,
             color = TextoSecundario,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        if (gasto.suscripcion) EtiquetaSuscripcion()
+    }
+}
+
+@Composable
+private fun EtiquetaSuscripcion() {
+    Row(
+        modifier = Modifier.padding(start = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(Iconos.Suscripcion, contentDescription = null, tint = TextoPrimario, modifier = Modifier.size(14.dp))
+        Text(
+            "Suscripción",
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium,
+            color = TextoPrimario,
+            maxLines = 1
         )
     }
 }

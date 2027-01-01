@@ -41,6 +41,17 @@ class ResumenMonedaTest {
     }
 
     @Test
+    fun `separa suscripciones de compras unicas y las dos suman el total`() {
+        val conSuscripciones = gastos + gasto(700.0, Moneda.ARS).copy(suscripcion = true) +
+            gasto(99.0, Moneda.ARS, "Borrada").copy(suscripcion = true) // sin categoría no cuenta en el total
+        val (pesos, dolares) = resumirPorMoneda(conSuscripciones, listOf(comida, salud))
+        assertEquals(ResumenTipo(1, 700.0), pesos.suscripciones)
+        assertEquals(ResumenTipo(3, 4500.0), pesos.comprasUnicas)
+        assertEquals(pesos.total, pesos.suscripciones.monto + pesos.comprasUnicas.monto, 0.0)
+        assertEquals(ResumenTipo(), dolares.suscripciones)
+    }
+
+    @Test
     fun `la moneda sobrevive el viaje a la base`() = runTest {
         val repositorio = GastoRepository(FakeGastoDao())
         Moneda.entries.forEach { repositorio.insertar(gasto(1.0, it)) }

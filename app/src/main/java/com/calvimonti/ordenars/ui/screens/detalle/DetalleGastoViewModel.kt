@@ -7,14 +7,17 @@ import com.calvimonti.ordenars.data.repository.CategoriaRepository
 import com.calvimonti.ordenars.data.repository.ComercioRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
+import com.calvimonti.ordenars.data.repository.SuscripcionRepository
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Comercio
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.GastoPorCategoria
 import com.calvimonti.ordenars.domain.model.Moneda
+import com.calvimonti.ordenars.domain.model.claveDeConsumo
 import com.calvimonti.ordenars.domain.model.soloEnPesos
-import com.calvimonti.ordenars.domain.usecase.CambiarCategoriaUseCase
-import com.calvimonti.ordenars.domain.usecase.EditarComercioUseCase
+import com.calvimonti.ordenars.domain.model.textoDelComercio
+import com.calvimonti.ordenars.domain.usecase.EdicionDeGasto
+import com.calvimonti.ordenars.domain.usecase.EditarGastoUseCase
 import com.calvimonti.ordenars.domain.usecase.VerificarAlertaPresupuestoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Calendar
@@ -32,8 +35,8 @@ class DetalleGastoViewModel @Inject constructor(
     comercioRepository: ComercioRepository,
     presupuestoRepository: PresupuestoRepository,
     private val verificarAlertaPresupuestoUseCase: VerificarAlertaPresupuestoUseCase,
-    private val cambiarCategoriaUseCase: CambiarCategoriaUseCase,
-    private val editarComercioUseCase: EditarComercioUseCase,
+    private val editarGastoUseCase: EditarGastoUseCase,
+    suscripcionRepository: SuscripcionRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -91,14 +94,17 @@ class DetalleGastoViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun cambiarCategoria(nombre: String) {
-        val actual = gasto.value ?: return
-        viewModelScope.launch { cambiarCategoriaUseCase(actual, nombre) }
-    }
+    /** Si los próximos gastos de este comercio se guardan como suscripción. null si no se sabe cuál es. */
+    val comercioEsSuscripcion: StateFlow<Boolean?> = combine(
+        gasto,
+        suscripcionRepository.obtenerTodas()
+    ) { gastoActual, marcadas ->
+        gastoActual?.textoDelComercio?.let { claveDeConsumo(it) in marcadas }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun editarComercio(nombre: String, logo: ByteArray?) {
+    fun editar(edicion: EdicionDeGasto) {
         val actual = gasto.value ?: return
-        viewModelScope.launch { editarComercioUseCase(actual, nombre, logo) }
+        viewModelScope.launch { editarGastoUseCase(actual, edicion) }
     }
 
     fun eliminar(alTerminar: () -> Unit) {

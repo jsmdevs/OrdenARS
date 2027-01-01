@@ -72,6 +72,13 @@ private fun CategoriaEntity.aDominio(): Categoria {
     )
 }
 
+internal val CATEGORIA_PRODUCTIVIDAD = CategoriaEntity(
+    nombre = "Productividad",
+    icono = "💼",
+    color = "#2D9CDB",
+    palabrasClave = palabrasAJson(listOf("ChatGPT", "OpenAI", "Claude.ai", "Notion", "Microsoft 365"))
+)
+
 private val CATEGORIAS_POR_DEFECTO = listOf(
     CategoriaEntity(
         nombre = "Comida",
@@ -103,6 +110,7 @@ private val CATEGORIAS_POR_DEFECTO = listOf(
         color = "#FF6B6B",
         palabrasClave = palabrasAJson(listOf("farmacia", "médico", "clínica", "OSDE", "Swiss Medical"))
     ),
+    CATEGORIA_PRODUCTIVIDAD,
     CategoriaEntity(
         nombre = "Otros",
         icono = "📦",

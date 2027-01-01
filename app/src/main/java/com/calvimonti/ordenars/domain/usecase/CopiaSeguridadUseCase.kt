@@ -12,6 +12,7 @@ import com.calvimonti.ordenars.data.repository.ComercioRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PreferenciasRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
+import com.calvimonti.ordenars.data.repository.SuscripcionRepository
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.CopiaSeguridad
 import com.calvimonti.ordenars.domain.model.Gasto
@@ -24,6 +25,7 @@ class CopiaSeguridadUseCase @Inject constructor(
     private val presupuestoRepository: PresupuestoRepository,
     private val categoriaRecordadaRepository: CategoriaRecordadaRepository,
     private val comercioRepository: ComercioRepository,
+    private val suscripcionRepository: SuscripcionRepository,
     private val preferenciasRepository: PreferenciasRepository,
     private val transaccion: Transaccion
 ) {
@@ -36,6 +38,7 @@ class CopiaSeguridadUseCase @Inject constructor(
             presupuestos = presupuestoRepository.obtenerTodos(),
             categoriasRecordadas = categoriaRecordadaRepository.obtenerTodas(),
             comercios = comercioRepository.obtenerTodos().first().values.toList(),
+            suscripciones = suscripcionRepository.obtenerTodas().first(),
             configuracion = CopiaSeguridad.Configuracion(
                 nombrePropio = preferenciasRepository.nombrePropio().first(),
                 billeterasDeshabilitadas = preferenciasRepository.billeterasDeshabilitadas().first(),
@@ -69,6 +72,7 @@ class CopiaSeguridadUseCase @Inject constructor(
                 categoriaRecordadaRepository.recordar(clave, categoria)
             }
             copia.comercios.forEach { comercioRepository.guardar(it) }
+            copia.suscripciones.forEach { suscripcionRepository.recordar(it) }
             nuevos = gastosQueFaltan(copia.gastos, gastoRepository.obtenerTodos().first())
             nuevos.forEach { gastoRepository.insertar(it) }
         }

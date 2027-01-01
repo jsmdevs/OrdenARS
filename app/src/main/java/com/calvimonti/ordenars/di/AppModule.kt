@@ -14,6 +14,7 @@ import com.calvimonti.ordenars.data.local.dao.CategoriaRecordadaDao
 import com.calvimonti.ordenars.data.local.dao.ComercioDao
 import com.calvimonti.ordenars.data.local.dao.GastoDao
 import com.calvimonti.ordenars.data.local.dao.PresupuestoDao
+import com.calvimonti.ordenars.data.local.dao.SuscripcionDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -46,6 +47,9 @@ object AppModule {
 
     @Provides
     fun proveerComercioDao(baseDatos: OrdenARSDatabase): ComercioDao = baseDatos.comercioDao()
+
+    @Provides
+    fun proveerSuscripcionDao(baseDatos: OrdenARSDatabase): SuscripcionDao = baseDatos.suscripcionDao()
 
     @Provides
     fun proveerTransaccion(baseDatos: OrdenARSDatabase): Transaccion =

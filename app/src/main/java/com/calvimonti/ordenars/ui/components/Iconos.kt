@@ -35,11 +35,15 @@ object Iconos {
     val Efectivo = trazo("M3 7h18v10H3z" + circulo(12f, 12f, 2.5f))
     val Tarjeta = trazo("M3 6h18v12H3zM3 10h18")
 
+    val Suscripcion = trazo("M5 11a7 7 0 0 1 12-4l2 2M19 4v5h-5M19 13a7 7 0 0 1-12 4l-2-2M5 20v-5h5")
+    val Desplegar = trazo("M6 9l6 6 6-6")
+
     private val comida = trazo("M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 21v-7M17 14c-2 0-3-2-3-5.5S15.5 3 17 3z")
     private val transporte = trazo("M5 16v-4l2-5h10l2 5v4zM5 12h14M7 16v2M17 16v2")
     private val entretenimiento = trazo("M8 5l11 7-11 7z")
     private val servicios = trazo("M13 3L6 13h5l-1 8 7-10h-5z")
     private val salud = trazo("M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z")
+    private val productividad = trazo("M4 8h16v11H4zM9 8V5h6v3M4 13h16")
     private val transferencias = trazo("M4 9h15l-4-4M20 15H5l4 4")
     private val otros = trazo(circulo(6f, 12f, 0.75f) + circulo(12f, 12f, 0.75f) + circulo(18f, 12f, 0.75f))
 
@@ -50,6 +54,7 @@ object Iconos {
         "🎮" -> entretenimiento
         "💡" -> servicios
         "💊" -> salud
+        "💼" -> productividad
         "💸" -> transferencias
         "📦" -> otros
         else -> null

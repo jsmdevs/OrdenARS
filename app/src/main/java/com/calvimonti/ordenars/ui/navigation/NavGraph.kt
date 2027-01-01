@@ -102,7 +102,12 @@ fun OrdenARSNavGraph(
                 onClickConfiguracion = { irA(RutasOrdenARS.CONFIGURACION) }
             )
         }
-        composable(RutasOrdenARS.HISTORIAL) {
+        composable(
+            route = RutasOrdenARS.HISTORIAL_RUTA,
+            arguments = listOf(
+                navArgument("suscripcion") { type = NavType.StringType; nullable = true; defaultValue = null }
+            )
+        ) {
             HistorialScreen(
                 onNavegar = irA,
                 onGastoClick = { gasto ->
@@ -134,7 +139,10 @@ fun OrdenARSNavGraph(
             DetalleGastoScreen(onVolver = { navController.popBackStack() })
         }
         composable(RutasOrdenARS.ESTADISTICAS) {
-            EstadisticasScreen(onVolver = { navController.popBackStack() })
+            EstadisticasScreen(
+                onVolver = { navController.popBackStack() },
+                onVerTipo = { suscripcion -> navController.navigate(RutasOrdenARS.historialDelMes(suscripcion)) }
+            )
         }
         composable(
             route = RutasOrdenARS.AGREGAR_RUTA,

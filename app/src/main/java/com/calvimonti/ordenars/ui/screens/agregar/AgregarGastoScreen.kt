@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,8 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -59,21 +56,20 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.ui.components.BotonPrincipal
 import com.calvimonti.ordenars.ui.components.EncabezadoPantalla
 import com.calvimonti.ordenars.ui.components.Etiqueta
-import com.calvimonti.ordenars.ui.components.IconoCategoria
 import com.calvimonti.ordenars.ui.components.Iconos
 import com.calvimonti.ordenars.ui.components.LogoBilletera
 import com.calvimonti.ordenars.ui.components.NOMBRES_DE_MONEDAS
 import com.calvimonti.ordenars.ui.components.Segmentos
+import com.calvimonti.ordenars.ui.components.SelectorCategoria
+import com.calvimonti.ordenars.ui.components.SelectorTipo
 import com.calvimonti.ordenars.ui.components.coloresDeCampo
 import com.calvimonti.ordenars.ui.theme.FondoCard
 import com.calvimonti.ordenars.ui.theme.FondoPrincipal
@@ -99,6 +95,7 @@ fun AgregarGastoScreen(
     val monto by viewModel.monto.collectAsStateWithLifecycle()
     val moneda by viewModel.moneda.collectAsStateWithLifecycle()
     val categoriaSeleccionada by viewModel.categoriaSeleccionada.collectAsStateWithLifecycle()
+    val suscripcion by viewModel.suscripcion.collectAsStateWithLifecycle()
     val descripcion by viewModel.descripcion.collectAsStateWithLifecycle()
     val medioDePago by viewModel.medioDePago.collectAsStateWithLifecycle()
     val mediosDePago by viewModel.mediosDePago.collectAsStateWithLifecycle()
@@ -173,7 +170,9 @@ fun AgregarGastoScreen(
                     seleccionada = categoriaSeleccionada,
                     onSeleccionar = viewModel::onCategoriaSeleccionada
                 )
-                Spacer(Modifier.height(28.dp))
+                Spacer(Modifier.height(24.dp))
+                SelectorTipo(suscripcion = suscripcion, onElegir = viewModel::onSuscripcionChange)
+                Spacer(Modifier.height(24.dp))
                 CampoDescripcion(descripcion = descripcion, onDescripcionChange = viewModel::onDescripcionChange)
                 Spacer(Modifier.height(20.dp))
                 CampoMedioDePago(medio = medioDePago, onClick = { eligiendoMedio = true })
@@ -238,61 +237,6 @@ private fun CampoMonto(
                     campoInterno()
                 }
             }
-        )
-    }
-}
-
-@Composable
-private fun SelectorCategoria(
-    categorias: List<Categoria>,
-    seleccionada: String?,
-    onSeleccionar: (String) -> Unit
-) {
-    Column(modifier = Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Etiqueta("Categoría", Modifier.padding(bottom = 4.dp))
-        categorias.chunked(3).forEach { fila ->
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                fila.forEach { categoria ->
-                    ItemCategoria(
-                        categoria = categoria,
-                        seleccionada = categoria.nombre == seleccionada,
-                        onClick = { onSeleccionar(categoria.nombre) },
-                        modifier = Modifier.weight(1f).fillMaxHeight()
-                    )
-                }
-                repeat(3 - fila.size) { Spacer(modifier = Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ItemCategoria(
-    categoria: Categoria,
-    seleccionada: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val color = if (seleccionada) SobrePrimario else TextoPrimario
-    Column(
-        modifier = modifier
-            .heightIn(min = 84.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (seleccionada) Primario else FondoCard)
-            .selectable(selected = seleccionada, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
-    ) {
-        IconoCategoria(categoria.icono, tamano = 22.dp, color = color)
-        Text(
-            text = categoria.nombre,
-            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.sp),
-            color = color,
-            textAlign = TextAlign.Center
         )
     }
 }

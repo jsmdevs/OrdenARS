@@ -27,11 +27,11 @@ class CategoriaRepositoryTest {
     private val repositorio = CategoriaRepository(dao)
 
     @Test
-    fun `siembra las 6 categorias por defecto una sola vez`() = runTest {
+    fun `siembra las 7 categorias por defecto una sola vez`() = runTest {
         repositorio.sembrarPorDefectoSiVacio()
         repositorio.sembrarPorDefectoSiVacio()
         assertEquals(
-            listOf("Comida", "Transporte", "Entretenimiento", "Servicios", "Salud", "Otros"),
+            listOf("Comida", "Transporte", "Entretenimiento", "Servicios", "Salud", "Productividad", "Otros"),
             repositorio.obtenerTodas().first().map { it.nombre }
         )
     }

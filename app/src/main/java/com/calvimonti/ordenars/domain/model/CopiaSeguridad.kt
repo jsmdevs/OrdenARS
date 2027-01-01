@@ -7,6 +7,8 @@ data class CopiaSeguridad(
     val presupuestos: List<Presupuesto> = emptyList(),
     val categoriasRecordadas: Map<String, String> = emptyMap(),
     val comercios: List<Comercio> = emptyList(),
+    /** Las claves de los comercios marcados como suscripción. */
+    val suscripciones: Set<String> = emptySet(),
     /** null si el archivo no trae configuración (un CSV): no hay que tocar la actual. */
     val configuracion: Configuracion? = null
 ) {
