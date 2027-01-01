@@ -52,7 +52,7 @@ flowchart LR
 ```
 
 1. Android le avisa a OrdenARS de cada notificación nueva (`NotificationListenerService`).
-2. Si viene de una billetera conocida, el parser extrae **monto** y **comercio**. Si no matchea un patrón de pago explícito, se ignora — mejor no registrar nada que registrar un gasto falso.
+2. Si viene de una billetera conocida, descarta los avisos de pagos rechazados y el parser extrae **monto** y **comercio**. Si no matchea un patrón de pago explícito, se ignora — mejor no registrar nada que registrar un gasto falso.
 3. El gasto se categoriza, se guarda en Room y la UI se actualiza sola gracias a `Flow`.
 4. Si el gasto hace que una categoría cruce su presupuesto, se dispara una alerta.
 
@@ -101,7 +101,7 @@ Al terminar el onboarding, la app te lleva a **Ajustes → Acceso a notificacion
 
 | Qué se testea | Casos |
 |---|---|
-| `NotificationParser` | Montos en formato argentino (`1.500,50`), variantes del texto, puntuación, descriptores con `*`, notificaciones que **no** son pagos (saldo, transferencias, promos), título y cuerpo por separado, compra sin monto |
+| `NotificationParser` | Montos en formato argentino (`1.500,50`), variantes del texto, puntuación, descriptores con `*`, notificaciones que **no** son pagos (saldo, transferencias, promos), título y cuerpo por separado, compra sin monto, pagos rechazados |
 | `CategorizarGastoUseCase` | Palabras clave por defecto, mayúsculas, fallback a *Otros*, falsos positivos de palabras cortas, categorías creadas por el usuario |
 | `VerificarAlertaPresupuestoUseCase` | Bordes exactos del 80 % y 100 %, no repetir alertas, rearmado al borrar gastos, salto directo al 100 %, otras categorías y meses |
 | `EliminarCategoriaUseCase` | *Otros* protegida, categorías con gastos, borrado en cascada de presupuestos |

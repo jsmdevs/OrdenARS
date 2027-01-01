@@ -27,6 +27,19 @@ object NotificationParser {
     // se usa aparte para al menos avisarle al usuario que compró algo.
     private val REGEX_COMPRA_SIN_MONTO = Regex("""[Cc]ompraste\s+en\s+(.+)""")
 
+    // Compras que no se concretaron. Usa (?!\p{L}) y no \b porque el final de
+    // "rechazó" depende de cómo trate las tildes cada motor de regex. No incluye
+    // "rechazá"/"rechazala": puede ser una instrucción dentro de un pago aprobado
+    // ("si no fuiste vos, rechazala").
+    private val REGEX_RECHAZO = Regex(
+        """(?<!\p{L})(?:rechaz(?:ad[oa]s?|o|ó|amos|aron)|denegad[oa]s?|declinad[oa]s?|(?:fondos?|saldo)\s+insuficientes?)(?!\p{L})""",
+        RegexOption.IGNORE_CASE
+    )
+
+    /** True si el título o el cuerpo avisan que el pago fue rechazado. */
+    fun esRechazo(titulo: String, texto: String): Boolean =
+        REGEX_RECHAZO.containsMatchIn("$titulo $texto")
+
     /**
      * Prueba el título y el cuerpo por separado antes de probar los dos
      * juntos. Como el regex de comercio es ".+" greedy, si el pago viene en

@@ -17,7 +17,7 @@ Este repo es público: no subir notificaciones reales con datos personales, clav
 Base: `app/src/main/java/com/calvimonti/ordenars/`
 
 - `service/OrdenARSNotificationListener.kt`: recibe las notificaciones y filtra por `BILLETERAS_CONOCIDAS`.
-- `service/NotificationParser.kt`: extrae monto y comercio con regex.
+- `service/NotificationParser.kt`: extrae monto y comercio con regex, y detecta pagos rechazados (`esRechazo`).
 - `domain/model/Gasto.kt`, `data/local/entity/GastoEntity.kt`: modelo y tabla.
 - `data/local/`, `di/AppModule.kt`: Room. No hay migraciones todavía.
 - `ui/screens/configuracion/ConfiguracionViewModel.kt`: exportación a CSV.
@@ -45,11 +45,13 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
    las estadísticas, los presupuestos y el CSV.
    Antes de cerrar las regex, pedir textos de notificaciones reales de compras en dólares, sin datos personales.
 2. **Firma fija.** El código y el workflow ya firman `OrdenARS-firmado` en cada push a `main` (ver `docs/FIRMA.md`).
-   Falta: que el dueño cargue los dos secretos y comprobar que una actualización se instale sin desinstalar.
+   Los secretos ya están cargados. Falta comprobar que una actualización se instale sin desinstalar (la 1.1 es la primera).
+   Subir `versionCode` y `versionName` en cada actualización.
 3. **CSV exportados.** Quedan en el almacenamiento de la app aunque se borre el historial.
 
 ## Sin verificar
 
+- Los textos reales de los pagos rechazados: las palabras de `esRechazo` son supuestas. Ajustarlas con avisos reales.
 - Los permisos del APK final (solo se revisó el manifiesto del código, no el combinado con las dependencias).
 - Que `gradle/wrapper/gradle-wrapper.jar` sea el oficial: comparar su SHA-256 con el publicado por Gradle.
 - El funcionamiento en un celular real.

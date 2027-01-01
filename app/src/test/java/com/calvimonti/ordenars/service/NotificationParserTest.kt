@@ -1,7 +1,9 @@
 package com.calvimonti.ordenars.service
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NotificationParserTest {
@@ -95,6 +97,40 @@ class NotificationParserTest {
     @Test
     fun `notificacion sin pago devuelve null`() {
         assertNull(NotificationParser.parsearNotificacion("Mercado Pago", "Tu saldo es \$12.000"))
+    }
+
+    // --- esRechazo (textos de ejemplo, no de notificaciones reales) ----------
+
+    @Test
+    fun `detecta rechazos en el titulo o en el cuerpo`() {
+        listOf(
+            "Pago rechazado" to "Pagaste \$1.500 en Rappi",
+            "Compraste en Farmacity" to "La compra fue rechazada",
+            "COMPRA RECHAZADA" to "",
+            "Mercado Pago" to "Tu banco rechazó el pago de \$2.000 en Uber.",
+            "EL BANCO RECHAZÓ TU COMPRA" to "",
+            "Rechazamos tu pago" to "",
+            "Aviso de rechazo" to "",
+            "Compra denegada" to "",
+            "Pago declinado" to "",
+            "Ualá" to "No pudimos hacer el pago por fondos insuficientes",
+            "Ualá" to "Saldo insuficiente para pagar \$900 en SUBE",
+        ).forEach { (titulo, texto) ->
+            assertTrue("$titulo | $texto", NotificationParser.esRechazo(titulo, texto))
+        }
+    }
+
+    @Test
+    fun `los pagos aprobados no cuentan como rechazo`() {
+        listOf(
+            "Pagaste \$1.500 en Rappi" to "Con tu tarjeta Personal Pay",
+            "Pago aprobado" to "Pagaste \$2.300 en Carrefour",
+            "Compraste en PEDIDOSYA*HELADERIA VEN" to "Con tu tarjeta Personal Pay",
+            "Pagaste \$800 en SUBE" to "Si no fuiste vos, rechazala desde la app",
+            "" to "",
+        ).forEach { (titulo, texto) ->
+            assertFalse("$titulo | $texto", NotificationParser.esRechazo(titulo, texto))
+        }
     }
 
     // --- parsearCompraSinMonto -------------------------------------------------

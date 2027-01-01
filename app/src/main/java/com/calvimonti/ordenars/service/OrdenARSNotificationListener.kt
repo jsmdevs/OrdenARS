@@ -50,6 +50,10 @@ class OrdenARSNotificationListener : NotificationListenerService() {
         val textoCompleto = "$titulo $texto".trim()
         if (textoCompleto.isBlank()) return
 
+        // Antes de buscar el monto: un rechazo no es un gasto, ni tampoco una
+        // "compra sin monto" para avisarle al usuario.
+        if (NotificationParser.esRechazo(titulo, texto)) return
+
         val gastoDetectado = NotificationParser.parsearNotificacion(titulo, texto)
         if (gastoDetectado != null) {
             scopeServicio.launch {
