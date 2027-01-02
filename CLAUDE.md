@@ -79,8 +79,9 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
    transferencias y las compras con tarjeta (`parsearSantander`). En ARQ (`com.dolarapp`, antes DolarApp), un "$" solo se guarda como pesos: falta ver un aviso real.
    Pedir los textos sin datos personales.
 2. **Firma fija.** El código y el workflow ya firman `OrdenARS-firmado` en cada push a `main` (ver `docs/FIRMA.md`).
-   Los secretos ya están cargados. Falta comprobar que una actualización se instale sin desinstalar (la 1.1 es la primera).
-   Subir `versionCode` y `versionName` en cada actualización.
+   Los secretos ya están cargados. Falta comprobar que una actualización se instale sin desinstalar (la 0.1.0 es la primera).
+   `versionCode` tiene que subir en cada actualización: Android no instala encima uno menor. `versionName` es solo el texto
+   visible: el APK original decía 1.0 (código 1) y el dueño pidió seguir con 0.1.0 (código 2).
 3. **CSV exportados.** Quedan en el almacenamiento de la app aunque se borre el historial.
 
 ## Sin verificar
