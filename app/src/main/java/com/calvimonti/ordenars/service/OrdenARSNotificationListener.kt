@@ -81,10 +81,10 @@ class OrdenARSNotificationListener : NotificationListenerService() {
         }
 
         val gastoDetectado = NotificationParser.parsearNotificacion(titulo, texto)
-            ?: if (paquete == PAQUETE_ASTROPAY) {
-                NotificationParser.parsearAstroPay(texto)
-            } else {
-                null
+            ?: when (paquete) {
+                PAQUETE_ASTROPAY -> NotificationParser.parsearAstroPay(texto)
+                PAQUETE_SANTANDER -> NotificationParser.parsearSantander(titulo, texto)
+                else -> null
             }
         val transferencia = if (gastoDetectado == null) {
             NotificationParser.parsearTransferencia(textoCompleto)
@@ -147,6 +147,7 @@ class OrdenARSNotificationListener : NotificationListenerService() {
 
     companion object {
         private const val PAQUETE_ASTROPAY = "com.astropaycard.android"
+        private const val PAQUETE_SANTANDER = "ar.com.santander.rio.mbanking"
 
         // Package names verificados contra Play Store.
         val BILLETERAS_CONOCIDAS = mapOf(
@@ -154,7 +155,7 @@ class OrdenARSNotificationListener : NotificationListenerService() {
             "ar.com.personalpay" to "Personal Pay",
             "com.tarjetanaranja.ncuenta" to "Naranja X",
             "com.mercadopago.wallet" to "Mercado Pago",
-            "ar.com.santander.rio.mbanking" to "Santander",
+            PAQUETE_SANTANDER to "Santander",
             "com.bbva.nxt_argentina" to "BBVA",
             "com.mosync.app_Banco_Galicia" to "Galicia",
             "ar.com.bna.digital" to "Banco Nación",

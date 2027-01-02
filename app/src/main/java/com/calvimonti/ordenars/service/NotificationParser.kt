@@ -2,6 +2,7 @@ package com.calvimonti.ordenars.service
 
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.SIN_COMERCIO
+import com.calvimonti.ordenars.domain.model.sinProcesador
 
 /** [monto] es null si el aviso no lo decía. */
 data class RechazoDetectado(val comercio: String, val monto: Double?, val moneda: Moneda)
@@ -35,6 +36,11 @@ object NotificationParser {
     // como "Tu compra de 2.0 EUR en COMERCIO fue rechazada". Anclado al principio
     // para no tomar promos ("Ganá 5 USD en tu próxima compra").
     private val REGEX_ASTROPAY = Regex("""^\s*(?:[Tt]u\s+compra\s+de\s+)?$MONTO\s+en\s+(.+)""")
+
+    // Santander: título "Pagaste $2.700,00", texto "A COMERCIO con tu Tarjeta Santander
+    // Visa Débito terminada en 1234, el 05/03/2026 a las 10:50 horas."
+    private val REGEX_SANTANDER =
+        Regex("""^\s*pagaste\s+$MONTO\s+a\s+(.+?)\s+con\s+tu\s+tarjeta(?!\p{L})""", RegexOption.IGNORE_CASE)
 
     // Un pago hecho, sin comercio: "Pagaste $5.000". Solo al empezar una oración
     // ("si pagaste..." no avisa un pago) y sin "$500 menos", que es un descuento.
@@ -106,7 +112,7 @@ object NotificationParser {
     private fun comercioRechazado(resto: String): String? =
         listOf(REGEX_FIN_COMERCIO, REGEX_RECHAZO, REGEX_MOTIVO).mapNotNull { it.find(resto)?.range?.first }
             .minOrNull().let { fin -> if (fin == null) resto else resto.take(fin) }
-            .trim().trimEnd('.', '!', '?', ':').ifBlank { null }
+            .trim().trimEnd('.', '!', '?', ':').let(::sinProcesador).ifBlank { null }
 
     /**
      * Prueba el título y el cuerpo por separado antes de probar los dos
@@ -140,6 +146,12 @@ object NotificationParser {
         return armarGasto(match, comercio = if (fin == null) resto else resto.take(fin.range.first))
     }
 
+    /** Compra con tarjeta de Santander: el monto va en el título y el comercio en el texto. */
+    fun parsearSantander(titulo: String, texto: String): GastoDetectado? {
+        val match = REGEX_SANTANDER.find("$titulo $texto".conEspaciosComunes()) ?: return null
+        return armarGasto(match, comercio = match.groupValues[4])
+    }
+
     /** Transferencia enviada a otra persona; la descripción es el destinatario. */
     fun parsearTransferencia(texto: String): GastoDetectado? {
         val match = REGEX_TRANSFERENCIA.find(texto.conEspaciosComunes()) ?: return null
@@ -168,7 +180,7 @@ object NotificationParser {
     private fun armarGasto(match: MatchResult, comercio: String): GastoDetectado? {
         val (antes, crudo, despues) = match.groupValues.drop(1)
         val monto = parsearMonto(crudo) ?: return null
-        val descripcion = comercio.trim().trimEnd('.', '!', '?')
+        val descripcion = sinProcesador(comercio.trim().trimEnd('.', '!', '?'))
         if (descripcion.isBlank()) return null
         // "$10 USD": el código manda sobre el signo, que solo no dice qué moneda es.
         return GastoDetectado(monto, descripcion, parsearMoneda(despues.ifEmpty { antes }))
@@ -189,7 +201,7 @@ object NotificationParser {
     /** Devuelve el nombre del comercio si el texto es una "compra sin monto", o null. */
     fun parsearCompraSinMonto(texto: String): String? {
         val match = REGEX_COMPRA_SIN_MONTO.find(texto) ?: return null
-        val descripcion = match.groupValues[1].trim().trimEnd('.', '!', '?')
+        val descripcion = sinProcesador(match.groupValues[1].trim().trimEnd('.', '!', '?'))
         return descripcion.ifBlank { null }
     }
 

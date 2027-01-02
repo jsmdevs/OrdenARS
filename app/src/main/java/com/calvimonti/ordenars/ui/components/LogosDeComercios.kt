@@ -12,6 +12,7 @@ import com.calvimonti.ordenars.service.NotificationParser
 
 /**
  * [patron] busca palabras enteras: "uber" no está en "uberaba", "netflix\w*" sí en "netflixcom".
+ * Mercado Pago escribe todo pegado ("GRIDOCENTRO"), así que \w* va en los nombres inconfundibles.
  * [suscripcion] es para lo que siempre o casi siempre se paga así; la lista la eligió el usuario.
  * [variosServicios] es para los que cobran cosas distintas con el mismo nombre: dos apps de
  * Google Play son dos suscripciones.
@@ -60,8 +61,8 @@ private val LOGOS_DE_COMERCIOS = listOf(
     LogoIncluido(R.drawable.comercio_xbox, """xbox\w*|game ?pass""", variosServicios = true, categoria = "Gaming"),
     LogoIncluido(R.drawable.comercio_pedidosya, """pedidos ?ya\w*""", variosServicios = true, categoria = "Delivery"),
     LogoIncluido(R.drawable.comercio_rappi, """rappi\w*""", variosServicios = true, categoria = "Delivery"),
-    LogoIncluido(R.drawable.comercio_mcdonalds, """mc ?donald ?s?|arcos dorados""", categoria = "Restaurant"),
-    LogoIncluido(R.drawable.comercio_burgerking, """burger ?king""", categoria = "Restaurant"),
+    LogoIncluido(R.drawable.comercio_mcdonalds, """mc ?donald ?s?|mc ?donalds(?!on)\w*|arcos dorados""", categoria = "Restaurant"),
+    LogoIncluido(R.drawable.comercio_burgerking, """burger ?king\w*""", categoria = "Restaurant"),
     LogoIncluido(R.drawable.comercio_carrefour, """carrefour\w*""", categoria = "Supermercados"),
     LogoIncluido(R.drawable.comercio_coto, """coto|coto ?digital\w*""", categoria = "Supermercados"),
     LogoIncluido(R.drawable.comercio_dia, comoNombre("dia"), categoria = "Supermercados"),
@@ -92,7 +93,7 @@ private val LOGOS_DE_COMERCIOS = listOf(
     LogoIncluido(R.drawable.comercio_telepase, """tele ?pase""", categoria = "Auto"),
     LogoIncluido(R.drawable.comercio_mostaza, """mostaza""", categoria = "Restaurant"),
     LogoIncluido(R.drawable.comercio_starbucks, """starbucks\w*""", categoria = "Comida"),
-    LogoIncluido(R.drawable.comercio_grido, """grido""", categoria = "Comida"),
+    LogoIncluido(R.drawable.comercio_grido, """grido\w*""", categoria = "Comida"),
     LogoIncluido(R.drawable.comercio_kfc, """kfc""", categoria = "Restaurant"),
     LogoIncluido(R.drawable.comercio_subway, """subway""", categoria = "Restaurant"),
     LogoIncluido(R.drawable.comercio_havanna, """havanna\w*""", categoria = "Comida"),

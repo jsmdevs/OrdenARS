@@ -304,4 +304,40 @@ class NotificationParserTest {
             "Ganá \$5.000 en tu próxima compra",
         ).forEach { assertNull(it, sinComercio(it)) }
     }
+
+    // --- parsearSantander (formato real, datos inventados) -------------------
+
+    private val cuerpoSantander = "con tu Tarjeta Santander Visa Débito terminada en 1234, el 05/03/2026 a las 10:50 horas."
+
+    @Test
+    fun `lee el comercio de una compra con Santander`() {
+        mapOf(
+            "MERPAGO*ALMACENLUNA" to "ALMACENLUNA",
+            "PVS*BAZAR EL EJEMPLO" to "BAZAR EL EJEMPLO",
+            "FARMACIA EJEMPLO" to "FARMACIA EJEMPLO",
+            "DIA TIENDA 12" to "DIA",
+        ).forEach { (escrito, esperado) ->
+            assertEquals(
+                GastoDetectado(1234.5, esperado),
+                NotificationParser.parsearSantander("Pagaste \$1.234,50", "A $escrito $cuerpoSantander")
+            )
+        }
+        // La fecha y la tarjeta no se toman como comercio ni como otro formato de pago.
+        assertNull(NotificationParser.parsearNotificacion("Pagaste \$1.234,50", "A ALMACENLUNA $cuerpoSantander"))
+    }
+
+    @Test
+    fun `Santander sin comercio o sin pago no inventa un comercio`() {
+        assertNull(NotificationParser.parsearSantander("Pagaste \$1.234,50", "Con tu Tarjeta Santander"))
+        assertNull(NotificationParser.parsearSantander("Transferiste con éxito", "Enviaste \$ 1.000,00 a ANA PEREZ."))
+        assertNull(NotificationParser.parsearSantander("Si pagaste \$500", "A ALMACENLUNA $cuerpoSantander"))
+    }
+
+    @Test
+    fun `saca al procesador del cobro en cualquier billetera`() {
+        assertEquals("ALMACENLUNA", NotificationParser.parsear("Pagaste \$100 en MERPAGO*ALMACENLUNA")!!.descripcion)
+        assertEquals("ALMACENLUNA", NotificationParser.parsearAstroPay("3 USD en MERPAGO*ALMACENLUNA.")!!.descripcion)
+        assertEquals("ALMACENLUNA", NotificationParser.parsearCompraSinMonto("Compraste en MERPAGO*ALMACENLUNA"))
+        assertEquals("NETFLIX", NotificationParser.parsearRechazo("Pago rechazado", "Tu compra en DLO*NETFLIX fue rechazada")!!.comercio)
+    }
 }

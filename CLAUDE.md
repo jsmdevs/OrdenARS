@@ -75,8 +75,8 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
 
 ## Pendiente
 
-1. **Avisos reales de otras billeteras.** Se vieron los de AstroPay (`parsearAstroPay`) y las transferencias de
-   Santander. En ARQ (`com.dolarapp`, antes DolarApp), un "$" solo se guarda como pesos: falta ver un aviso real.
+1. **Avisos reales de otras billeteras.** Se vieron los de AstroPay (`parsearAstroPay`) y, de Santander, las
+   transferencias y las compras con tarjeta (`parsearSantander`). En ARQ (`com.dolarapp`, antes DolarApp), un "$" solo se guarda como pesos: falta ver un aviso real.
    Pedir los textos sin datos personales.
 2. **Firma fija.** El código y el workflow ya firman `OrdenARS-firmado` en cada push a `main` (ver `docs/FIRMA.md`).
    Los secretos ya están cargados. Falta comprobar que una actualización se instale sin desinstalar (la 1.1 es la primera).

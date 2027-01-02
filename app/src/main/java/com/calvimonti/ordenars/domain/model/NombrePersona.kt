@@ -1,5 +1,6 @@
 package com.calvimonti.ordenars.domain.model
 
+import com.calvimonti.ordenars.ui.components.logoIncluidoDe
 import java.text.Normalizer
 
 private val TILDES = Regex("""\p{Mn}+""")
@@ -33,6 +34,30 @@ fun claveDeConsumo(descripcion: String): String {
     return nombre.replace(MES_Y_ANIO, " ").replace(SEPARADORES, " ").trim()
         .replace(CODIGO_FINAL, "")
         .ifEmpty { nombre }
+}
+
+private val SUCURSAL_FINAL = Regex("""(?<=\S)\s+TIENDA\s+\d+$""", RegexOption.IGNORE_CASE)
+
+/**
+ * El comercio de un aviso sin quién procesó el cobro, que va antes del asterisco:
+ * "MERPAGO*KIOSCO" (Mercado Pago) es "KIOSCO". Queda entero si lo de antes ya es un
+ * comercio conocido ("GOOGLE*ONE", "PEDIDOSYA*HELADERIA") o si lo de después no es un
+ * nombre ("TIENDA* ENE.2026"). También saca el número de sucursal: "DIA TIENDA 25" es "DIA".
+ */
+fun sinProcesador(comercio: String): String {
+    var nombre = comercio.trim()
+    while ('*' in nombre) {
+        val despues = nombre.substringAfter('*').trim()
+        if (!diceUnNombre(despues) || logoIncluidoDe(nombre.substringBefore('*')) != null) break
+        nombre = despues
+    }
+    return nombre.replace(SUCURSAL_FINAL, "")
+}
+
+/** False si es solo un código, una fecha o nada. */
+private fun diceUnNombre(texto: String): Boolean {
+    val resto = normalizarNombre(texto).replace(MES_Y_ANIO, " ").replace(SEPARADORES, " ").trim()
+    return resto.any { it.isLetter() } && !SOLO_CODIGO.matches(resto)
 }
 
 private val SEPARADORES_DE_PALABRAS = Regex("""[\s*_]+""")

@@ -62,4 +62,23 @@ class NombrePersonaTest {
             SIN_COMERCIO to SIN_COMERCIO,
         ).forEach { (descripcion, esperado) -> assertEquals(descripcion, esperado, nombreLegible(descripcion)) }
     }
+
+    @Test
+    fun `lo que sigue al asterisco es el comercio`() {
+        mapOf(
+            "MERPAGO*ALMACENLUNA" to "ALMACENLUNA",
+            "PAYPAL *STEAM GAMES" to "STEAM GAMES",
+            "PAYU*AR*UBER" to "UBER",
+            "DLO*GOOGLE*ONE 11M" to "GOOGLE*ONE 11M",
+            "DIA TIENDA 12" to "DIA",
+        ).forEach { (escrito, esperado) -> assertEquals(escrito, esperado, sinProcesador(escrito)) }
+    }
+
+    @Test
+    fun `no corta si antes hay un comercio conocido o despues no hay un nombre`() {
+        listOf(
+            "GOOGLE *GOOGLE*ONE 11M", "PEDIDOSYA*HELADERIA VEN", "AIRBNB * HM123", "SHARESUB*", "TIENDA* ENE.2026",
+            "TIENDA*P1B2C3D4E5", "TIENDA*12345", "Kiosco", "TIENDA 12", "Carrefour 123"
+        ).forEach { assertEquals(it, sinProcesador(it)) }
+    }
 }
