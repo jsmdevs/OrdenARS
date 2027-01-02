@@ -10,9 +10,12 @@ import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Comercio
 import com.calvimonti.ordenars.domain.model.Frecuencia
+import com.calvimonti.ordenars.domain.model.PosibleSuscripcion
 import com.calvimonti.ordenars.domain.model.Suscripcion
 import com.calvimonti.ordenars.domain.model.textoDelComercio
 import com.calvimonti.ordenars.domain.usecase.EditarSuscripcionUseCase
+import com.calvimonti.ordenars.domain.usecase.MarcarSuscripcionUseCase
+import com.calvimonti.ordenars.domain.usecase.ObtenerPosiblesSuscripcionesUseCase
 import com.calvimonti.ordenars.domain.usecase.ObtenerSuscripcionesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
@@ -27,10 +30,12 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class SuscripcionesViewModel @Inject constructor(
     obtenerSuscripcionesUseCase: ObtenerSuscripcionesUseCase,
+    obtenerPosiblesSuscripcionesUseCase: ObtenerPosiblesSuscripcionesUseCase,
     gastoRepository: GastoRepository,
     comercioRepository: ComercioRepository,
     categoriaRepository: CategoriaRepository,
     private val editarSuscripcionUseCase: EditarSuscripcionUseCase,
+    private val marcarSuscripcionUseCase: MarcarSuscripcionUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -42,6 +47,9 @@ class SuscripcionesViewModel @Inject constructor(
     val suscripciones: StateFlow<List<Suscripcion>?> = obtenerSuscripcionesUseCase()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    val posibles: StateFlow<List<PosibleSuscripcion>> = obtenerPosiblesSuscripcionesUseCase()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     /** Pagos marcados como suscripción que no se sabe de cuál son. */
     val pagosSinComercio: StateFlow<Int> = gastoRepository.obtenerTodos()
         .map { gastos -> gastos.count { it.suscripcion && it.textoDelComercio == null } }
@@ -52,6 +60,11 @@ class SuscripcionesViewModel @Inject constructor(
 
     val categorias: StateFlow<List<Categoria>> = categoriaRepository.obtenerTodas()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Vale para todos los pagos del comercio, y no se vuelve a preguntar por él. */
+    fun responder(posible: PosibleSuscripcion, esSuscripcion: Boolean) {
+        viewModelScope.launch { marcarSuscripcionUseCase(posible.ultimo, esSuscripcion, todos = true) }
+    }
 
     fun guardar(suscripcion: Suscripcion, inicio: LocalDate, frecuencia: Frecuencia) {
         viewModelScope.launch { editarSuscripcionUseCase.guardar(suscripcion, inicio, frecuencia) }

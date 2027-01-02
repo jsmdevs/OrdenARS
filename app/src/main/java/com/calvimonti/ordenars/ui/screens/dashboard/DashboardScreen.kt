@@ -81,6 +81,7 @@ fun DashboardScreen(
     val categorias by viewModel.categorias.collectAsStateWithLifecycle()
     val comercios by viewModel.comercios.collectAsStateWithLifecycle()
     val suscripciones by viewModel.suscripciones.collectAsStateWithLifecycle()
+    val cantidadDePosibles by viewModel.cantidadDePosibles.collectAsStateWithLifecycle()
     val categoriaPorNombre = remember(categorias) { categorias.associateBy { it.nombre } }
 
     Scaffold(
@@ -107,6 +108,7 @@ fun DashboardScreen(
             item {
                 BloqueSuscripciones(
                     suscripciones = suscripciones,
+                    cantidadDePosibles = cantidadDePosibles,
                     comercios = comercios,
                     categorias = categorias,
                     hoy = viewModel.hoy,

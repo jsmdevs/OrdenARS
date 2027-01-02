@@ -155,6 +155,10 @@ Si el usuario no eligió nada, `esSuscripcion` (en `SuscripcionRepository.kt`) t
 suscripción los 17 servicios marcados con `suscripcion = true` en `LogosDeComercios.kt`.
 Una transferencia no entra en esa regla: el destinatario puede ser una persona.
 
+Del resto, `posiblesSuscripciones` busca los comercios que cobraron dos meses seguidos en
+fechas cercanas (4 días) y un monto parecido (hasta 25 % de diferencia). La app pregunta
+una vez por cada uno en la sección Suscripciones, y la respuesta se guarda como cualquier otra marca.
+
 Una suscripción no se guarda: `suscripcionesDe` la arma con los gastos marcados del
 mismo comercio. Los períodos se cuentan desde el primer pago, o desde el inicio que
 eligió el usuario, así que un pago demorado no corre los siguientes. Tres días

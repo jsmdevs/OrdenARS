@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -37,6 +40,8 @@ import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Comercio
 import com.calvimonti.ordenars.domain.model.EstadoSuscripcion
 import com.calvimonti.ordenars.domain.model.Frecuencia
+import com.calvimonti.ordenars.domain.model.Gasto
+import com.calvimonti.ordenars.domain.model.PosibleSuscripcion
 import com.calvimonti.ordenars.domain.model.Suscripcion
 import com.calvimonti.ordenars.domain.model.de
 import com.calvimonti.ordenars.domain.model.dia
@@ -50,11 +55,14 @@ import com.calvimonti.ordenars.ui.components.SeccionTitulo
 import com.calvimonti.ordenars.ui.components.TotalPorMoneda
 import com.calvimonti.ordenars.ui.components.cuantoFalta
 import com.calvimonti.ordenars.ui.components.fechaCorta
+import com.calvimonti.ordenars.ui.components.fechaPasada
 import com.calvimonti.ordenars.ui.components.formatearMonto
 import com.calvimonti.ordenars.ui.components.logoIncluidoDe
 import com.calvimonti.ordenars.ui.theme.Advertencia
 import com.calvimonti.ordenars.ui.theme.FondoCard
 import com.calvimonti.ordenars.ui.theme.FondoPrincipal
+import com.calvimonti.ordenars.ui.theme.Primario
+import com.calvimonti.ordenars.ui.theme.SobrePrimario
 import com.calvimonti.ordenars.ui.theme.TextoPrimario
 import com.calvimonti.ordenars.ui.theme.TextoSecundario
 import java.time.LocalDate
@@ -69,6 +77,7 @@ fun SuscripcionesScreen(
     val cargadas by viewModel.suscripciones.collectAsStateWithLifecycle()
     val comercios by viewModel.comercios.collectAsStateWithLifecycle()
     val categorias by viewModel.categorias.collectAsStateWithLifecycle()
+    val posibles by viewModel.posibles.collectAsStateWithLifecycle()
     val pagosSinComercio by viewModel.pagosSinComercio.collectAsStateWithLifecycle()
     val hoy = viewModel.hoy
 
@@ -103,6 +112,14 @@ fun SuscripcionesScreen(
                         )
                     }
                 }
+            }
+
+            items(posibles, key = { "posible-${it.clave}" }) { posible ->
+                PreguntaSuscripcion(
+                    posible, comercios, categorias, hoy,
+                    onResponder = { viewModel.responder(posible, it) },
+                    modifier = Modifier.padding(bottom = 20.dp)
+                )
             }
 
             fun grupo(titulo: String, lista: List<Suscripcion>, aclaracion: String? = null) {
@@ -150,7 +167,7 @@ private fun FilaSuscripcion(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        LogoDeSuscripcion(suscripcion, comercios, categorias)
+        LogoDeSuscripcion(suscripcion.ultimoPago, comercios, categorias)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 comercios.nombreDe(suscripcion.ultimoPago),
@@ -188,13 +205,12 @@ internal fun nombreDe(frecuencia: Frecuencia): String = when (frecuencia) {
 
 @Composable
 internal fun LogoDeSuscripcion(
-    suscripcion: Suscripcion,
+    pago: Gasto,
     comercios: Map<String, Comercio>,
     categorias: List<Categoria>,
     tamano: Dp = 40.dp,
     fondo: Color = FondoCard
 ) {
-    val pago = suscripcion.ultimoPago
     val comercio = comercios.de(pago)
     IconoDeGasto(
         logo = comercio?.logo,
@@ -205,10 +221,69 @@ internal fun LogoDeSuscripcion(
     )
 }
 
-/** El acceso desde Inicio: los logos de las próximas y cuándo se cobra la primera. */
+@Composable
+private fun PreguntaSuscripcion(
+    posible: PosibleSuscripcion,
+    comercios: Map<String, Comercio>,
+    categorias: List<Categoria>,
+    hoy: LocalDate,
+    onResponder: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(FondoCard)
+            .padding(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            LogoDeSuscripcion(posible.ultimo, comercios, categorias, fondo = FondoPrincipal)
+            Text(
+                "¿${comercios.nombreDe(posible.ultimo)} es una suscripción?",
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = TextoPrimario,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Text(
+            cobrosDe(posible, hoy),
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextoSecundario,
+            modifier = Modifier.padding(top = 10.dp, bottom = 14.dp)
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BotonRespuesta("No", FondoPrincipal, TextoPrimario, Modifier.weight(1f)) { onResponder(false) }
+            BotonRespuesta("Sí, lo es", Primario, SobrePrimario, Modifier.weight(1f)) { onResponder(true) }
+        }
+    }
+}
+
+/** "Te cobró $18.000 el 20 de diciembre y el 20 de enero." */
+internal fun cobrosDe(posible: PosibleSuscripcion, hoy: LocalDate): String {
+    val (antes, ahora) = listOf(posible.anterior, posible.ultimo).map { formatearMonto(it.monto, it.moneda) }
+    val monto = if (antes == ahora) "" else "$ahora "
+    return "Te cobró $antes el ${fechaPasada(posible.anterior.dia(), hoy)} y ${monto}el ${fechaPasada(posible.ultimo.dia(), hoy)}."
+}
+
+@Composable
+private fun BotonRespuesta(texto: String, fondo: Color, color: Color, modifier: Modifier, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = fondo, contentColor = color)
+    ) {
+        Text(texto, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** El acceso desde Inicio: los logos de las próximas y cuándo se cobra la primera, o si hay algo para contestar. */
 @Composable
 internal fun BloqueSuscripciones(
     suscripciones: List<Suscripcion>,
+    cantidadDePosibles: Int,
     comercios: Map<String, Comercio>,
     categorias: List<Categoria>,
     hoy: LocalDate,
@@ -217,7 +292,8 @@ internal fun BloqueSuscripciones(
 ) {
     // Las que están al día van primero: el aviso de un cobro que no llegó no tapa al próximo.
     val visibles = suscripciones.filter { it.estado != EstadoSuscripcion.TERMINADA }.sortedBy { it.estado }
-    val primera = visibles.firstOrNull() ?: return
+    val primera = visibles.firstOrNull()
+    if (primera == null && cantidadDePosibles == 0) return
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -228,7 +304,7 @@ internal fun BloqueSuscripciones(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy((-12).dp)) {
+        if (visibles.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy((-12).dp)) {
             visibles.take(3).forEachIndexed { indice, suscripcion ->
                 // El borde del color del bloque separa un logo del otro.
                 Box(
@@ -238,7 +314,7 @@ internal fun BloqueSuscripciones(
                         .background(FondoCard)
                         .padding(2.5.dp)
                 ) {
-                    LogoDeSuscripcion(suscripcion, comercios, categorias, tamano = 34.dp, fondo = FondoPrincipal)
+                    LogoDeSuscripcion(suscripcion.ultimoPago, comercios, categorias, tamano = 34.dp, fondo = FondoPrincipal)
                 }
             }
         }
@@ -249,13 +325,16 @@ internal fun BloqueSuscripciones(
                 fontWeight = FontWeight.Medium,
                 color = TextoPrimario
             )
-            val cuando = if (primera.estado == EstadoSuscripcion.AL_DIA) {
-                cuantoFalta(primera.proximoCobro, hoy)
-            } else {
-                "sin cobro en la fecha"
+            val detalle = when {
+                cantidadDePosibles == 1 -> "1 posible suscripción"
+                primera == null || cantidadDePosibles > 1 -> "$cantidadDePosibles posibles suscripciones"
+                else -> comercios.nombreDe(primera.ultimoPago) + when (primera.estado) {
+                    EstadoSuscripcion.AL_DIA -> ", ${cuantoFalta(primera.proximoCobro, hoy)}"
+                    else -> ", sin cobro en la fecha"
+                }
             }
             Text(
-                "${comercios.nombreDe(primera.ultimoPago)}, $cuando",
+                detalle,
                 style = MaterialTheme.typography.bodySmall,
                 color = TextoSecundario,
                 maxLines = 2,

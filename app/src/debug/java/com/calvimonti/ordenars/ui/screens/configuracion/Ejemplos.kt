@@ -27,12 +27,12 @@ private class Compra(
 // Cada categoría y cada medio de pago, con comercios que tienen logo y otros que no.
 private val COMPRAS = listOf(
     Compra("CARREFOUR", "Comida", "Ualá", 25_000..140_000),
-    Compra("YPF", "Transporte", "Santander", 30_000..60_000),
+    Compra("YPF", "Transporte", "Santander", 24_000..60_000),
     Compra("Café Ejemplo", "Comida", "Mercado Pago", 4_000..12_000),
     Compra("STEAM", "Entretenimiento", "AstroPay", 5..40, Moneda.USD),
     Compra("Farmacia Ejemplo", "Salud", "Brubank", 8_000..45_000),
     Compra("UBER", "Transporte", "Naranja X", 3_000..15_000),
-    Compra("EDESUR", "Servicios", "Personal Pay", 28_000..46_000),
+    Compra("EDESUR", "Servicios", "Personal Pay", 22_000..50_000),
     Compra("RAPPI", "Comida", "Mercado Pago", 9_000..32_000),
     Compra("Ana Perez", "Transferencias", "Santander", 10_000..80_000),
     Compra("Librería Ejemplo", "Productividad", "Galicia", 9_000..40_000),
@@ -55,7 +55,8 @@ private class Abono(
     val frecuencia: Frecuencia = Frecuencia.MENSUAL,
     /** Cuántos días tarde entró cada pago, por su lugar en [montos]: lo que pasa después de varios rechazos. */
     val demoras: Map<Int, Long> = emptyMap(),
-    val terminadaHace: Long? = null
+    val terminadaHace: Long? = null,
+    val marcado: Boolean = true
 )
 
 private val ABONOS = listOf(
@@ -69,7 +70,9 @@ private val ABONOS = listOf(
     Abono("Clase Ejemplo", "Salud", "Brubank", 2, List(10) { 6_000 }, frecuencia = Frecuencia.SEMANAL),
     // Hace más de un mes que no se cobra.
     Abono("PRIME VIDEO", "Entretenimiento", "Ualá", 40, listOf(6_500, 6_500, 5_900)),
-    Abono("DISNEY PLUS", "Entretenimiento", "Santander", 75, listOf(10_900, 9_800), terminadaHace = 60)
+    Abono("DISNEY PLUS", "Entretenimiento", "Santander", 75, listOf(10_900, 9_800), terminadaHace = 60),
+    // Sin marcar: la app pregunta si es una suscripción.
+    Abono("Gimnasio Ejemplo", "Salud", "Mercado Pago", 8, listOf(18_000, 18_000), marcado = false)
 )
 
 /** Seis meses hacia atrás desde [hoy], siempre los mismos para la misma fecha. */
@@ -77,7 +80,10 @@ internal fun generarEjemplos(hoy: LocalDate): Ejemplos {
     val azar = Random(7)
     val compras = List(CANTIDAD_DE_COMPRAS) { indice ->
         val compra = COMPRAS[indice % COMPRAS.size]
-        val entero = azar.nextInt(compra.montos.first, compra.montos.last + 1)
+        // Una vez barato y la siguiente caro: con dos montos parecidos, la app preguntaría si es una suscripción.
+        val tercio = (compra.montos.last - compra.montos.first) / 3
+        val desde = if (indice / COMPRAS.size % 2 == 0) compra.montos.first else compra.montos.last - tercio
+        val entero = azar.nextInt(desde, desde + tercio + 1)
         ejemplo(
             comercio = compra.comercio,
             categoria = compra.categoria,
@@ -99,7 +105,7 @@ internal fun generarEjemplos(hoy: LocalDate): Ejemplos {
                 monto = monto.toDouble(),
                 fecha = ultimo.minus(indice.toLong(), abono.frecuencia.unidad)
                     .plusDays(abono.demoras[indice] ?: 0).aLas(10),
-                suscripcion = true
+                suscripcion = abono.marcado
             )
         }
     }

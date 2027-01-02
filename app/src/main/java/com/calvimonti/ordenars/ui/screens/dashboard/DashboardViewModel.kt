@@ -17,6 +17,7 @@ import com.calvimonti.ordenars.domain.model.Suscripcion
 import com.calvimonti.ordenars.domain.model.VistaConsumos
 import com.calvimonti.ordenars.domain.model.categoriasDelMes
 import com.calvimonti.ordenars.domain.model.totalPorMoneda
+import com.calvimonti.ordenars.domain.usecase.ObtenerPosiblesSuscripcionesUseCase
 import com.calvimonti.ordenars.domain.usecase.ObtenerSuscripcionesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
@@ -41,6 +42,7 @@ class DashboardViewModel @Inject constructor(
     comercioRepository: ComercioRepository,
     presupuestoRepository: PresupuestoRepository,
     obtenerSuscripcionesUseCase: ObtenerSuscripcionesUseCase,
+    obtenerPosiblesSuscripcionesUseCase: ObtenerPosiblesSuscripcionesUseCase,
     private val preferenciasRepository: PreferenciasRepository
 ) : ViewModel() {
 
@@ -78,6 +80,11 @@ class DashboardViewModel @Inject constructor(
 
     val suscripciones: StateFlow<List<Suscripcion>> = obtenerSuscripcionesUseCase()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Comercios por los que hay que preguntar si son una suscripción. */
+    val cantidadDePosibles: StateFlow<Int> = obtenerPosiblesSuscripcionesUseCase()
+        .map { it.size }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val comercios: StateFlow<Map<String, Comercio>> = comercioRepository.obtenerTodos()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())

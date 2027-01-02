@@ -98,7 +98,7 @@ fun SuscripcionScreen(
             suscripcion = suscripcion,
             nombre = comercios.nombreDe(suscripcion.ultimoPago),
             hoy = viewModel.hoy,
-            logo = { LogoDeSuscripcion(suscripcion, comercios, categorias) },
+            logo = { LogoDeSuscripcion(suscripcion.ultimoPago, comercios, categorias) },
             onGuardar = { inicio, frecuencia ->
                 viewModel.guardar(suscripcion, inicio, frecuencia)
                 editando = false
@@ -150,7 +150,7 @@ private fun Detalle(
 ) {
     val pago = suscripcion.ultimoPago
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        LogoDeSuscripcion(suscripcion, comercios, categorias, tamano = 64.dp)
+        LogoDeSuscripcion(pago, comercios, categorias, tamano = 64.dp)
         Column(Modifier.weight(1f)) {
             MontoText(
                 formatearMonto(pago.monto, pago.moneda),

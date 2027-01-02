@@ -11,6 +11,7 @@ import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
 import com.calvimonti.ordenars.domain.model.dia
+import com.calvimonti.ordenars.domain.model.posiblesSuscripciones
 import com.calvimonti.ordenars.domain.model.suscripcionesDe
 import com.calvimonti.ordenars.fakes.FakeCategoriaDao
 import com.calvimonti.ordenars.fakes.FakeGastoDao
@@ -95,6 +96,8 @@ class EjemplosViewModelTest {
             assertEquals("$hoy", listOf("disney plus"), porEstado[EstadoSuscripcion.TERMINADA])
             assertEquals("$hoy", 6, porEstado[EstadoSuscripcion.AL_DIA]?.size)
             assertEquals("$hoy", Frecuencia.entries.toSet(), suscripciones.map { it.frecuencia }.toSet())
+            val posibles = posiblesSuscripciones(ejemplos.gastos.filter { it.categoria != "Transferencias" }, emptyMap(), hoy)
+            assertEquals("$hoy", listOf("gimnasio ejemplo"), posibles.map { it.clave })
         }
     }
 
