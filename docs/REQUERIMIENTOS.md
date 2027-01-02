@@ -93,7 +93,7 @@ pendientes · ⬜ no implementado.
 | ID | Requerimiento | Estado |
 |---|---|---|
 | RF-16 | Al detectar un gasto automáticamente, la app le asigna una categoría buscando coincidencias entre el texto del comercio y las palabras clave de cada categoría. | ✅ |
-| RF-17 | Si ninguna categoría coincide, el gasto queda en la categoría por defecto "Otros". | ✅ |
+| RF-17 | Si ninguna categoría coincide, el gasto queda en "Sin categoría". | ✅ |
 | RF-18 | El usuario puede reasignar la categoría de cualquier gasto (al cargarlo manualmente, o desde el formulario precargado). | ✅ |
 
 ### 2.5 Editor de categorías
@@ -105,7 +105,7 @@ pendientes · ⬜ no implementado.
 | RF-21 | El nombre de una categoría **no** se puede cambiar una vez creada (es su identificador y lo referencian gastos y presupuestos). | ✅ (decisión de diseño, ver §5) |
 | RF-22 | No se puede crear una categoría con un nombre que ya existe; la app lo informa. | ✅ |
 | RF-23 | El usuario puede eliminar una categoría que no tenga gastos cargados; al hacerlo se borran también sus presupuestos. | ✅ |
-| RF-24 | No se puede eliminar la categoría "Otros" (la app la usa como fallback), ni una categoría que tenga gastos cargados; la app informa el motivo. | ✅ |
+| RF-24 | No se pueden eliminar "Otros" ni "Sin categoría" (la app usa esta última cuando no reconoce el comercio), ni una categoría que tenga gastos cargados; la app informa el motivo. | ✅ |
 
 ### 2.6 Historial
 

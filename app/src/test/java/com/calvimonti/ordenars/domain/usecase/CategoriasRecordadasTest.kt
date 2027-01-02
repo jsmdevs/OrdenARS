@@ -60,12 +60,12 @@ class CategoriasRecordadasTest {
     fun `recuerda la categoria de una compra por encima de las palabras clave`() = runTest {
         categorias.sembrarPorDefectoSiVacio()
         val categorizarCompra = CategorizarGastoUseCase(categorias, recordadas)
-        assertEquals("Entretenimiento", categorizarCompra("STEAM* ENE.2026"))
+        assertEquals("Gaming", categorizarCompra("STEAM* ENE.2026"))
 
-        cambiar(guardar("STEAM* ENE.2026", "Pagaste \$100 en STEAM* ENE.2026", "Entretenimiento"), "Servicios")
+        cambiar(guardar("STEAM* ENE.2026", "Pagaste \$100 en STEAM* ENE.2026", "Gaming"), "Servicios")
 
         assertEquals("Servicios", categorizarCompra("STEAM* FEB.2026"))
-        assertEquals("Comida", categorizarCompra("Rappi"))
+        assertEquals("Delivery", categorizarCompra("Rappi"))
     }
 
     @Test

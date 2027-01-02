@@ -111,10 +111,15 @@ Puntos clave:
 
 ## Categorización
 
-`CategorizarGastoUseCase` busca coincidencias (sin distinguir mayúsculas)
-entre la descripción del comercio y las palabras clave de cada categoría. Si
-ninguna coincide, el gasto va a **Otros**. Las categorías y sus palabras clave
-son editables desde la app.
+`CategorizarGastoUseCase` prueba en este orden:
+
+1. La categoría que el usuario ya eligió para ese comercio.
+2. La palabra clave que aparece primero en la descripción, sin distinguir mayúsculas ni tildes.
+3. La categoría del comercio, si es uno de los que trae la app (`LogosDeComercios.kt`).
+4. **Sin categoría**.
+
+Las categorías de fábrica están en `CategoriasDeFabrica.kt` y sus grupos en `GrupoDeCategorias.kt`.
+Todas son editables desde la app.
 
 Las palabras clave de hasta 3 letras (`Dia`, `YPF`) tienen que aparecer como
 palabra completa: como substring, `Dia` metía en Comida a "Radio Taxi",
@@ -122,15 +127,8 @@ palabra completa: como substring, `Dia` metía en Comida a "Radio Taxi",
 descriptores de tarjeta pegados (`STEAMPOWERED.COM`, `RAPPI*RESTO`). Una
 palabra clave vacía se ignora.
 
-| Categoría | Palabras clave por defecto |
-|---|---|
-| 🍔 Comida | McDonald's, Rappi, PedidosYa, supermercado, Carrefour, Dia |
-| 🚗 Transporte | SUBE, Uber, Cabify, nafta, peaje, YPF, Shell |
-| 🎮 Entretenimiento | Netflix, Spotify, Steam, cine |
-| 💡 Servicios | Edesur, Edenor, Metrogas, Telecom, Personal, Movistar |
-| 💊 Salud | farmacia, médico, clínica, OSDE, Swiss Medical |
-| 💼 Productividad | ChatGPT, OpenAI, Claude.ai, Notion, Microsoft 365 |
-| 📦 Otros | (fallback) |
+Hay más categorías que colores distinguibles: en los gráficos, `coloresDelGrafico()` les da color
+a las 6 mayores, sin repetir, y junta el resto en "Otras".
 
 ---
 

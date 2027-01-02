@@ -47,6 +47,7 @@ import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.diceElComercio
 import com.calvimonti.ordenars.domain.usecase.EdicionDeGasto
 import com.calvimonti.ordenars.ui.components.BotonPrincipal
+import com.calvimonti.ordenars.ui.components.ElegirCategoriaScreen
 import com.calvimonti.ordenars.ui.components.EncabezadoPantalla
 import com.calvimonti.ordenars.ui.components.Etiqueta
 import com.calvimonti.ordenars.ui.components.IconoDeGasto
@@ -73,6 +74,7 @@ internal fun EditarGastoScreen(
     nombreActual: String,
     logoActual: ByteArray?,
     categorias: List<Categoria>,
+    usosPorCategoria: Map<String, Int>,
     comercioEsSuscripcion: Boolean?,
     onGuardar: (EdicionDeGasto) -> Unit,
     onEliminar: () -> Unit,
@@ -91,6 +93,9 @@ internal fun EditarGastoScreen(
     val eraParaTodos = gasto.suscripcion == (comercioEsSuscripcion ?: false)
     var paraTodos by rememberSaveable { mutableStateOf(eraParaTodos) }
     var confirmarBorrado by rememberSaveable { mutableStateOf(false) }
+
+    var eligiendoCategoria by rememberSaveable { mutableStateOf(false) }
+    val desplazamiento = rememberScrollState()
 
     // El selector del sistema entrega solo la imagen elegida: no pide permiso para ver la galería.
     val selector = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -114,6 +119,20 @@ internal fun EditarGastoScreen(
             suscripcion != gasto.suscripcion || (hayComercio && paraTodos && !eraParaTodos)
         }
     )
+
+    if (eligiendoCategoria) {
+        ElegirCategoriaScreen(
+            categorias = categorias,
+            seleccionada = categoriaElegida,
+            onElegir = {
+                categoriaElegida = it
+                eligiendoCategoria = false
+            },
+            onVolver = { eligiendoCategoria = false },
+            modifier = modifier
+        )
+        return
+    }
 
     Scaffold(
         modifier = modifier,
@@ -139,7 +158,7 @@ internal fun EditarGastoScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .consumeWindowInsets(padding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(desplazamiento)
                 .padding(horizontal = 24.dp, vertical = 8.dp)
         ) {
             Etiqueta("Comercio", Modifier.padding(bottom = 8.dp))
@@ -191,7 +210,9 @@ internal fun EditarGastoScreen(
             SelectorCategoria(
                 categorias = categorias,
                 seleccionada = categoriaElegida,
-                onSeleccionar = { categoriaElegida = it }
+                usos = usosPorCategoria,
+                onSeleccionar = { categoriaElegida = it },
+                onVerTodas = { eligiendoCategoria = true }
             )
             if (hayComercio) {
                 Spacer(Modifier.height(8.dp))

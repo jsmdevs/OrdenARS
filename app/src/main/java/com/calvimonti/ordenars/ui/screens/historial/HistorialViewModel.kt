@@ -13,6 +13,7 @@ import com.calvimonti.ordenars.domain.model.FiltrosHistorial
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.Periodo
+import com.calvimonti.ordenars.domain.model.agruparCategorias
 import com.calvimonti.ordenars.domain.model.nombreDe
 import com.calvimonti.ordenars.domain.model.totalPorMoneda
 import com.calvimonti.ordenars.domain.usecase.VerificarAlertaPresupuestoUseCase
@@ -56,6 +57,14 @@ class HistorialViewModel @Inject constructor(
 
     val categorias: StateFlow<List<Categoria>> = categoriaRepository.obtenerTodas()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Las que tienen algún gasto: filtrar por otra no mostraría nada. */
+    val categoriasConGastos: StateFlow<List<String>> = combine(
+        gastoRepository.obtenerTodos(), categoriaRepository.obtenerTodas()
+    ) { gastos, categorias ->
+        val conGastos = gastos.map { it.categoria }.toSet()
+        agruparCategorias(categorias).flatMap { it.categorias }.map { it.nombre }.filter { it in conGastos }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val gastosFiltradosLista: StateFlow<List<Gasto>> = combine(
         gastoRepository.obtenerTodos(),

@@ -48,12 +48,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.calvimonti.ordenars.domain.model.CATEGORIAS_PROTEGIDAS
 import com.calvimonti.ordenars.domain.model.Categoria
+import com.calvimonti.ordenars.domain.model.agruparCategorias
+import com.calvimonti.ordenars.ui.components.Etiqueta
 import com.calvimonti.ordenars.ui.components.BotonPrincipal
 import com.calvimonti.ordenars.ui.components.EncabezadoPantalla
 import com.calvimonti.ordenars.ui.components.IconoCategoria
@@ -71,7 +76,8 @@ import com.calvimonti.ordenars.ui.theme.colorDeCategoria
 
 private val PALETA_COLORES = listOf(
     "#FFB347", "#00D4AA", "#6C63FF", "#4FC3F7", "#FF6B6B",
-    "#9E9E9E", "#2D9CDB", "#8C1B1B", "#FFD166", "#A78BFA"
+    "#9E9E9E", "#2D9CDB", "#8C1B1B", "#FFD166", "#A78BFA",
+    "#BA68C8", "#EC6FA9", "#8BC34A"
 )
 
 @Composable
@@ -106,14 +112,19 @@ fun CategoriasScreen(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp)
         ) {
-            items(categorias, key = { it.nombre }) { categoria ->
-                FilaCategoria(
-                    categoria = categoria,
-                    onClick = {
-                        categoriaEnEdicion = categoria
-                        mostrarHoja = true
-                    }
-                )
+            agruparCategorias(categorias).forEach { grupo ->
+                item(key = "grupo ${grupo.titulo}") {
+                    Etiqueta(grupo.titulo, Modifier.padding(top = 18.dp, bottom = 2.dp).semantics { heading() })
+                }
+                items(grupo.categorias, key = { it.nombre }) { categoria ->
+                    FilaCategoria(
+                        categoria = categoria,
+                        onClick = {
+                            categoriaEnEdicion = categoria
+                            mostrarHoja = true
+                        }
+                    )
+                }
             }
         }
     }
@@ -386,7 +397,7 @@ private fun HojaCategoria(
                 )
             }
 
-            if (!esNueva && nombre != "Otros") {
+            if (!esNueva && nombre !in CATEGORIAS_PROTEGIDAS) {
                 Spacer(Modifier.height(12.dp))
                 Row(
                     modifier = Modifier

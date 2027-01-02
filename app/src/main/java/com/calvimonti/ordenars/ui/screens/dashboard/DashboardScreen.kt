@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.calvimonti.ordenars.domain.model.CategoriasDelMes
+import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.GastoPorCategoria
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.VistaConsumos
@@ -47,12 +49,14 @@ import com.calvimonti.ordenars.ui.components.Iconos
 import com.calvimonti.ordenars.ui.components.LogoConsumos
 import com.calvimonti.ordenars.ui.components.MarcaDeColor
 import com.calvimonti.ordenars.ui.components.MontoText
-import com.calvimonti.ordenars.ui.components.RebanadaGrafico
 import com.calvimonti.ordenars.ui.components.SeccionTitulo
 import com.calvimonti.ordenars.ui.components.SelectorVista
 import com.calvimonti.ordenars.ui.components.TotalPorMoneda
 import com.calvimonti.ordenars.ui.components.colorDePresupuesto
+import com.calvimonti.ordenars.ui.components.ColorOtras
+import com.calvimonti.ordenars.ui.components.conOtrasJuntas
 import com.calvimonti.ordenars.ui.components.formatearMonto
+import com.calvimonti.ordenars.ui.components.rebanadasDe
 import com.calvimonti.ordenars.ui.components.textoDePresupuesto
 import com.calvimonti.ordenars.ui.navigation.OrdenARSBottomBar
 import com.calvimonti.ordenars.ui.navigation.RutasOrdenARS
@@ -69,6 +73,7 @@ fun DashboardScreen(
     onNavegar: (String) -> Unit = {},
     onVerPresupuesto: (categoria: String) -> Unit = {},
     onVerTodoMovimientos: () -> Unit = {},
+    onGastoClick: (Gasto) -> Unit = {},
     onVerEstadisticas: () -> Unit = {},
     onVerSuscripciones: () -> Unit = {},
     onClickConfiguracion: () -> Unit = {},
@@ -143,7 +148,10 @@ fun DashboardScreen(
                         gasto = gasto,
                         nombre = comercios.nombreDe(gasto),
                         comercio = comercios.de(gasto),
-                        categoria = categoriaPorNombre[gasto.categoria]
+                        categoria = categoriaPorNombre[gasto.categoria],
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClickLabel = "Ver detalle", onClick = { onGastoClick(gasto) })
                     )
                 }
             }
@@ -181,14 +189,8 @@ private fun EnQueSeFue(
     onVerEstadisticas: () -> Unit
 ) {
     Column {
-        val rebanadas = datos.categorias.filter { it.montoGastado > 0 }.map {
-            RebanadaGrafico(
-                etiqueta = it.categoria.nombre,
-                valor = it.montoGastado,
-                color = colorDeCategoria(it.categoria.color),
-                icono = it.categoria.icono
-            )
-        }
+        val rebanadas = rebanadasDe(datos.categorias.filter { it.montoGastado > 0 }.map { it.categoria to it.montoGastado })
+        val colores = rebanadas.associate { it.etiqueta to it.color }
         Row(verticalAlignment = Alignment.CenterVertically) {
             SeccionTitulo(
                 titulo = when (datos.moneda) {
@@ -205,10 +207,20 @@ private fun EnQueSeFue(
             Aclaracion("Todavía no hay gastos este mes.")
         } else {
             if (vista == VistaConsumos.LISTA || rebanadas.isEmpty()) {
-                if (rebanadas.isNotEmpty()) BarraApilada(rebanadas, Modifier.padding(bottom = 8.dp))
-                datos.categorias.forEach { item ->
-                    FilaCategoria(item, datos.moneda, onClick = { onVerPresupuesto(item.categoria.nombre) })
+                if (rebanadas.isNotEmpty()) BarraApilada(rebanadas.conOtrasJuntas(), Modifier.padding(bottom = 8.dp))
+                // Con muchas categorías, las menores van juntas, como en la barra. Las que tienen presupuesto se ven siempre.
+                val (visibles, otras) = datos.categorias.partition {
+                    it.montoPresupuestado != null || colores[it.categoria.nombre] != ColorOtras
                 }
+                visibles.forEach { item ->
+                    FilaCategoria(
+                        item = item,
+                        color = colores[item.categoria.nombre] ?: colorDeCategoria(item.categoria.color),
+                        moneda = datos.moneda,
+                        onClick = { onVerPresupuesto(item.categoria.nombre) }
+                    )
+                }
+                if (otras.isNotEmpty()) FilaOtras(otras, datos.moneda, onVerEstadisticas)
             } else {
                 GraficoTorta(datos = rebanadas, modifier = Modifier.fillMaxWidth(), maxRebanadas = 5)
                 Spacer(Modifier.height(16.dp))
@@ -239,7 +251,7 @@ private fun EnQueSeFue(
 }
 
 @Composable
-private fun FilaCategoria(item: GastoPorCategoria, moneda: Moneda, onClick: () -> Unit) {
+private fun FilaCategoria(item: GastoPorCategoria, color: Color, moneda: Moneda, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -249,7 +261,7 @@ private fun FilaCategoria(item: GastoPorCategoria, moneda: Moneda, onClick: () -
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        MarcaDeColor(colorDeCategoria(item.categoria.color))
+        MarcaDeColor(color)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 item.categoria.nombre,
@@ -267,6 +279,29 @@ private fun FilaCategoria(item: GastoPorCategoria, moneda: Moneda, onClick: () -
             }
         }
         MontoText(formatearMonto(item.montoGastado, moneda))
+    }
+}
+
+@Composable
+private fun FilaOtras(otras: List<GastoPorCategoria>, moneda: Moneda, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClickLabel = "Ver estadísticas", onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        MarcaDeColor(ColorOtras)
+        Text(
+            otras.singleOrNull()?.categoria?.nombre ?: "Otras ${otras.size}",
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            color = TextoPrimario,
+            modifier = Modifier.weight(1f)
+        )
+        MontoText(formatearMonto(otras.sumOf { it.montoGastado }, moneda))
     }
 }
 

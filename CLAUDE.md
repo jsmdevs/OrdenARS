@@ -30,7 +30,7 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
 - `domain/model/Gasto.kt`, `data/local/entity/GastoEntity.kt`: modelo y tabla.
 - `domain/model/Moneda.kt`: ARS, USD (incluye USDC) y EUR. Los totales nunca mezclan monedas (`totalPorMoneda`,
   `resumirPorMoneda`) y los presupuestos cuentan solo pesos (`soloEnPesos`).
-- `data/local/`, `di/AppModule.kt`: Room, versión 6. Las migraciones son automáticas. La de 1 a 2 agrega `gastos.moneda`,
+- `data/local/`, `di/AppModule.kt`: Room, versión 7. Las migraciones son automáticas. La de 1 a 2 agrega `gastos.moneda`,
   `gastos.comercio`, `categorias_recordadas` y `comercios`.
 - `domain/model/Suscripcion.kt`: arma cada suscripción (período, próximo cobro, estado) con sus pagos. Lo que el usuario
   corrige va en `ajustes_suscripciones`. Los servicios que entran solos como suscripción llevan `suscripcion = true` en
@@ -48,6 +48,8 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
   usuario. El orden de la lista importa: lo específico va antes que la marca ("Google One" antes que "Google").
 - `ui/theme/Color.kt`: colores por tema (claro y oscuro). Se usan solo dentro de un composable. Lo que va sobre `Primario`
   se pinta con `SobrePrimario`. Un color nuevo de categoría necesita su tono para cada tema en `TONOS_DE_CATEGORIA`.
+- `data/repository/CategoriasDeFabrica.kt`, `domain/model/GrupoDeCategorias.kt`: las 38 categorías, sus grupos y los colores
+  del gráfico. Una nueva necesita emoji con ícono en `Iconos.deCategoria()`, grupo y una migración que la agregue.
 - `ui/components/Iconos.kt`: íconos de línea. Las categorías de fábrica se guardan con su emoji y se muestran con su ícono;
   las del usuario muestran el emoji.
 - `domain/model/MediosDePago.kt`: el medio de pago de un gasto manual se guarda en `nombreBilletera` (también Efectivo y Tarjeta).

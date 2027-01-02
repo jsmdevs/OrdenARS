@@ -17,6 +17,7 @@ import com.calvimonti.ordenars.domain.model.GastoPorCategoria
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.soloEnPesos
 import com.calvimonti.ordenars.domain.model.textoDelComercio
+import com.calvimonti.ordenars.domain.model.usosPorCategoria
 import com.calvimonti.ordenars.domain.usecase.EdicionDeGasto
 import com.calvimonti.ordenars.domain.usecase.EditarGastoUseCase
 import com.calvimonti.ordenars.domain.usecase.VerificarAlertaPresupuestoUseCase
@@ -27,6 +28,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -58,6 +60,11 @@ class DetalleGastoViewModel @Inject constructor(
 
     val categorias: StateFlow<List<Categoria>> = categoriaRepository.obtenerTodas()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Para ofrecer primero las categorías que más usa. */
+    val usosPorCategoria: StateFlow<Map<String, Int>> = gastoRepository.obtenerTodos()
+        .map { gastos -> usosPorCategoria(gastos) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     // La categoría del gasto (para el ícono y el color) — se resuelve por
     // nombre contra la lista de categorías, igual que en el resto de la app.

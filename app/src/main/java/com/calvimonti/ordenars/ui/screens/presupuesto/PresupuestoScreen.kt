@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -60,9 +59,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.PresupuestoConGasto
 import com.calvimonti.ordenars.ui.components.BotonPrincipal
+import com.calvimonti.ordenars.ui.components.CampoQueAbre
 import com.calvimonti.ordenars.ui.components.EncabezadoPantalla
 import com.calvimonti.ordenars.ui.components.IconoCategoria
 import com.calvimonti.ordenars.ui.components.Iconos
+import com.calvimonti.ordenars.ui.components.ListaDeCategorias
 import com.calvimonti.ordenars.ui.components.MontoText
 import com.calvimonti.ordenars.ui.components.colorDePresupuesto
 import com.calvimonti.ordenars.ui.components.formatearMonto
@@ -71,7 +72,6 @@ import com.calvimonti.ordenars.ui.theme.Alerta
 import com.calvimonti.ordenars.ui.theme.FondoCard
 import com.calvimonti.ordenars.ui.theme.FondoPrincipal
 import com.calvimonti.ordenars.ui.theme.Primario
-import com.calvimonti.ordenars.ui.theme.SobrePrimario
 import com.calvimonti.ordenars.ui.theme.TextoPrimario
 import com.calvimonti.ordenars.ui.theme.TextoSecundario
 import kotlin.math.abs
@@ -295,6 +295,7 @@ private fun HojaAgregarPresupuesto(
 ) {
     val estadoHoja = rememberModalBottomSheetState()
     var categoriaSeleccionada by remember { mutableStateOf(categoriaInicial) }
+    var eligiendoCategoria by remember { mutableStateOf(false) }
     var monto by remember { mutableStateOf(montoInicial?.let { it.toInt().toString() } ?: "") }
     var mostrarConfirmarBorrado by remember { mutableStateOf(false) }
 
@@ -312,6 +313,17 @@ private fun HojaAgregarPresupuesto(
         containerColor = FondoPrincipal,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
+        if (eligiendoCategoria) {
+            ListaDeCategorias(
+                categorias = categorias,
+                seleccionada = categoriaSeleccionada,
+                onSeleccionar = {
+                    categoriaSeleccionada = it
+                    eligiendoCategoria = false
+                }
+            )
+            return@ModalBottomSheet
+        }
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
             Text(
                 text = if (!esNuevo) "Editar presupuesto" else "Nuevo presupuesto",
@@ -322,23 +334,16 @@ private fun HojaAgregarPresupuesto(
 
             Text("Categoría", style = MaterialTheme.typography.bodySmall, color = TextoSecundario)
             Spacer(Modifier.height(8.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(categorias, key = { it.nombre }) { categoria ->
-                    val seleccionada = categoria.nombre == categoriaSeleccionada
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(if (seleccionada) Primario else FondoCard)
-                            .clickable { categoriaSeleccionada = categoria.nombre }
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                    ) {
-                        Text(
-                            text = categoria.nombre,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (seleccionada) SobrePrimario else TextoPrimario
-                        )
-                    }
-                }
+            val elegida = categorias.find { it.nombre == categoriaSeleccionada }
+            CampoQueAbre(onClick = { eligiendoCategoria = true }) {
+                elegida?.let { IconoCategoria(it.icono) }
+                Text(
+                    elegida?.nombre ?: "Elegir categoría",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (elegida == null) TextoSecundario else TextoPrimario,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(Iconos.Siguiente, contentDescription = null, tint = TextoSecundario, modifier = Modifier.size(20.dp))
             }
 
             Spacer(Modifier.height(20.dp))

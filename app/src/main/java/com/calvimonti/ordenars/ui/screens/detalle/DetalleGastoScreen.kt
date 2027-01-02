@@ -71,6 +71,7 @@ fun DetalleGastoScreen(
     val categoria by viewModel.categoria.collectAsStateWithLifecycle()
     val presupuestoDeCategoria by viewModel.presupuestoDeCategoria.collectAsStateWithLifecycle()
     val categorias by viewModel.categorias.collectAsStateWithLifecycle()
+    val usosPorCategoria by viewModel.usosPorCategoria.collectAsStateWithLifecycle()
     val comercios by viewModel.comercios.collectAsStateWithLifecycle()
     val comercioEsSuscripcion by viewModel.comercioEsSuscripcion.collectAsStateWithLifecycle()
     var editando by rememberSaveable { mutableStateOf(false) }
@@ -83,6 +84,7 @@ fun DetalleGastoScreen(
             nombreActual = if (gastoAEditar.textoDelComercio == null) "" else comercios.nombreDe(gastoAEditar),
             logoActual = comercios.de(gastoAEditar)?.logo,
             categorias = categorias,
+            usosPorCategoria = usosPorCategoria,
             comercioEsSuscripcion = comercioEsSuscripcion,
             onGuardar = {
                 viewModel.editar(it)

@@ -77,12 +77,13 @@ class EjemplosViewModelTest {
     }
 
     @Test
-    fun `cada mes completo tiene todas las categorias, y hay de todo un poco`() = runTest {
+    fun `estan todas las categorias, y cada mes tiene mas de las que entran en el grafico`() = runTest {
         categorias.sembrarPorDefectoSiVacio()
-        val conocidas = categorias.obtenerTodas().first().map { it.nombre }.toSet() + "Transferencias"
+        val conocidas = categorias.obtenerTodas().first().map { it.nombre }.toSet()
         val ejemplos = generarEjemplos(HOY).gastos
+        assertEquals(conocidas, ejemplos.map { it.categoria }.toSet())
         ejemplos.filter { it.dia() >= LocalDate.of(2026, 9, 1) }.groupBy { it.dia().month }.values.forEach { delMes ->
-            assertEquals(conocidas, delMes.map { it.categoria }.toSet())
+            assertTrue(delMes.filter { it.moneda == Moneda.ARS }.map { it.categoria }.toSet().size > 7)
         }
         assertTrue(ejemplos.all { it.dia() <= HOY && it.monto > 0 })
         assertEquals(Moneda.entries.toSet(), ejemplos.map { it.moneda }.toSet())

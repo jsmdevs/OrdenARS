@@ -13,6 +13,8 @@ import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PreferenciasRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
 import com.calvimonti.ordenars.data.repository.SuscripcionRepository
+import com.calvimonti.ordenars.data.repository.sinPalabrasMovidas
+import com.calvimonti.ordenars.domain.model.CATEGORIA_SIN_CLASIFICAR
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.CopiaSeguridad
 import com.calvimonti.ordenars.domain.model.Gasto
@@ -62,7 +64,13 @@ class CopiaSeguridadUseCase @Inject constructor(
 
         var nuevos = emptyList<Gasto>()
         transaccion.ejecutar {
-            copia.categorias.forEach { categoriaRepository.guardar(it) }
+            // Una copia de antes de las categorías nuevas traería de vuelta las palabras que se movieron.
+            val esAnterior = copia.categorias.none { it.nombre == CATEGORIA_SIN_CLASIFICAR }
+            copia.categorias.forEach {
+                categoriaRepository.guardar(
+                    if (esAnterior) it.copy(palabrasClave = sinPalabrasMovidas(it.nombre, it.palabrasClave)) else it
+                )
+            }
             // Un gasto sin su categoría no aparecería en las estadísticas.
             copia.gastos.map { it.categoria }.distinct().forEach { nombre ->
                 categoriaRepository.crearSiFalta(

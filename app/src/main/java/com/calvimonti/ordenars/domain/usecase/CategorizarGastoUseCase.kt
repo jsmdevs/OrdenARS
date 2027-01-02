@@ -2,10 +2,11 @@ package com.calvimonti.ordenars.domain.usecase
 
 import com.calvimonti.ordenars.data.repository.CategoriaRecordadaRepository
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
+import com.calvimonti.ordenars.domain.model.CATEGORIA_SIN_CLASIFICAR
+import com.calvimonti.ordenars.ui.components.categoriaConocidaDe
+import java.text.Normalizer
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
-
-private const val CATEGORIA_POR_DEFECTO = "Otros"
 
 // Palabras clave de hasta este largo tienen que aparecer como palabra
 // completa: "Dia" (el súper) como substring matchea "Radio", "Claudia",
@@ -14,10 +15,10 @@ private const val CATEGORIA_POR_DEFECTO = "Otros"
 private const val LARGO_MAXIMO_PALABRA_COMPLETA = 3
 
 /**
- * Si el usuario ya eligió a mano una categoría para ese comercio, usa esa.
- * Si no, busca, entre las categorías guardadas, la primera cuya lista de
- * palabras clave aparezca (sin importar mayúsculas) dentro de la
- * descripción del gasto. Si ninguna matchea, cae en "Otros".
+ * Si el usuario ya eligió a mano una categoría para ese comercio, usa esa. Si no, la de la
+ * palabra clave que aparezca primero en la descripción (sin importar mayúsculas ni tildes):
+ * "PEDIDOSYA*HELADERIA" es un delivery. Después prueba con los comercios que la app conoce,
+ * y si no es ninguno queda en "Sin categoría".
  */
 class CategorizarGastoUseCase @Inject constructor(
     private val categoriaRepository: CategoriaRepository,
@@ -25,17 +26,25 @@ class CategorizarGastoUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(descripcion: String): String {
         categoriaRecordadaRepository.obtener(descripcion)?.let { return it }
-        val texto = descripcion.lowercase()
+        val texto = descripcion.sinTildes()
         val categorias = categoriaRepository.obtenerTodas().first()
-        val categoria = categorias.firstOrNull { categoria ->
-            categoria.palabrasClave.any { palabraClave -> contiene(texto, palabraClave.lowercase()) }
-        }
-        return categoria?.nombre ?: CATEGORIA_POR_DEFECTO
+        val porPalabraClave = categorias
+            .mapNotNull { categoria ->
+                categoria.palabrasClave.mapNotNull { posicion(texto, it.sinTildes()) }.minOrNull()?.let { categoria.nombre to it }
+            }
+            .minByOrNull { (_, posicion) -> posicion }?.first
+        return porPalabraClave
+            ?: categoriaConocidaDe(descripcion)?.takeIf { conocida -> categorias.any { it.nombre == conocida } }
+            ?: CATEGORIA_SIN_CLASIFICAR
     }
 
-    private fun contiene(texto: String, palabraClave: String): Boolean {
-        if (palabraClave.isBlank()) return false
-        if (palabraClave.length > LARGO_MAXIMO_PALABRA_COMPLETA) return texto.contains(palabraClave)
-        return Regex("""(?<![\p{L}\d])${Regex.escape(palabraClave)}(?![\p{L}\d])""").containsMatchIn(texto)
+    private fun posicion(texto: String, palabraClave: String): Int? {
+        if (palabraClave.isBlank()) return null
+        if (palabraClave.length > LARGO_MAXIMO_PALABRA_COMPLETA) return texto.indexOf(palabraClave).takeIf { it >= 0 }
+        return Regex("""(?<![\p{L}\d])${Regex.escape(palabraClave)}(?![\p{L}\d])""").find(texto)?.range?.first
     }
 }
+
+private val TILDES = Regex("""\p{Mn}+""")
+
+private fun String.sinTildes(): String = Normalizer.normalize(this, Normalizer.Form.NFD).replace(TILDES, "").lowercase()

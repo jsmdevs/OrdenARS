@@ -4,14 +4,13 @@ import com.calvimonti.ordenars.data.repository.CategoriaRecordadaRepository
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
+import com.calvimonti.ordenars.domain.model.CATEGORIAS_PROTEGIDAS
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 
-private const val CATEGORIA_PROTEGIDA = "Otros"
-
 /**
- * No deja borrar "Otros" (es el fallback que usa [CategorizarGastoUseCase]
- * cuando ninguna palabra clave matchea) ni una categoría con gastos ya
+ * No deja borrar "Otros" ni "Sin categoría" (es la que usa [CategorizarGastoUseCase]
+ * cuando no reconoce el comercio) ni una categoría con gastos ya
  * cargados — evita dejar gastos apuntando a una categoría que ya no existe.
  * Los presupuestos de la categoría sí se borran en cascada: son solo
  * configuración, no tienen sentido sin la categoría.
@@ -29,7 +28,7 @@ class EliminarCategoriaUseCase @Inject constructor(
     }
 
     suspend operator fun invoke(nombre: String): Resultado {
-        if (nombre == CATEGORIA_PROTEGIDA) return Resultado.EsProtegida
+        if (nombre in CATEGORIAS_PROTEGIDAS) return Resultado.EsProtegida
 
         val gastos = gastoRepository.obtenerPorCategoria(nombre).first()
         if (gastos.isNotEmpty()) return Resultado.TieneGastos(gastos.size)

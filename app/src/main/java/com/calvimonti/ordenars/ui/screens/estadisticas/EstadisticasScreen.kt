@@ -49,13 +49,14 @@ import com.calvimonti.ordenars.ui.components.NOMBRES_DE_MONEDAS
 import com.calvimonti.ordenars.ui.components.RebanadaGrafico
 import com.calvimonti.ordenars.ui.components.Segmentos
 import com.calvimonti.ordenars.ui.components.SelectorVista
+import com.calvimonti.ordenars.ui.components.conOtrasJuntas
 import com.calvimonti.ordenars.ui.components.formatearMonto
 import com.calvimonti.ordenars.ui.components.porcentajeDe
+import com.calvimonti.ordenars.ui.components.rebanadasDe
 import com.calvimonti.ordenars.ui.theme.FondoPrincipal
 import com.calvimonti.ordenars.ui.theme.Primario
 import com.calvimonti.ordenars.ui.theme.TextoPrimario
 import com.calvimonti.ordenars.ui.theme.TextoSecundario
-import com.calvimonti.ordenars.ui.theme.colorDeCategoria
 
 @Composable
 fun EstadisticasScreen(
@@ -184,18 +185,11 @@ private fun FilaTipo(rebanada: RebanadaGrafico, tipo: ResumenTipo, resumen: Resu
 
 @Composable
 private fun Desglose(resumen: ResumenMoneda, vista: VistaConsumos) {
-    val rebanadas = resumen.categorias.map { item ->
-        RebanadaGrafico(
-            etiqueta = item.categoria.nombre,
-            valor = item.monto,
-            color = colorDeCategoria(item.categoria.color),
-            icono = item.categoria.icono
-        )
-    }
+    val rebanadas = rebanadasDe(resumen.categorias.map { it.categoria to it.monto })
     when (vista) {
         VistaConsumos.LISTA -> GraficoBarras(rebanadas, Modifier.fillMaxWidth(), resumen.moneda)
         VistaConsumos.GRAFICO -> {
-            GraficoTorta(rebanadas, Modifier.fillMaxWidth(), tamanoDona = 220.dp, conLeyenda = false)
+            GraficoTorta(rebanadas.conOtrasJuntas(), Modifier.fillMaxWidth(), tamanoDona = 220.dp, conLeyenda = false)
             Spacer(Modifier.height(32.dp))
             LeyendaConMontos(rebanadas, resumen.moneda)
         }

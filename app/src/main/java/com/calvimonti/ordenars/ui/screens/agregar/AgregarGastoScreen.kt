@@ -56,6 +56,7 @@ import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.ui.components.BotonPrincipal
 import com.calvimonti.ordenars.ui.components.CampoQueAbre
 import com.calvimonti.ordenars.ui.components.DialogoDeFecha
+import com.calvimonti.ordenars.ui.components.ElegirCategoriaScreen
 import com.calvimonti.ordenars.ui.components.EncabezadoPantalla
 import com.calvimonti.ordenars.ui.components.Etiqueta
 import com.calvimonti.ordenars.ui.components.Iconos
@@ -92,10 +93,12 @@ fun AgregarGastoScreen(
     val mediosDePago by viewModel.mediosDePago.collectAsStateWithLifecycle()
     val fecha by viewModel.fecha.collectAsStateWithLifecycle()
     val categorias by viewModel.categorias.collectAsStateWithLifecycle()
+    val usosPorCategoria by viewModel.usosPorCategoria.collectAsStateWithLifecycle()
     val formularioValido by viewModel.formularioValido.collectAsStateWithLifecycle()
     val gastoGuardado by viewModel.gastoGuardado.collectAsStateWithLifecycle()
 
     var eligiendoMedio by rememberSaveable { mutableStateOf(false) }
+    var eligiendoCategoria by rememberSaveable { mutableStateOf(false) }
     // Acá y no en CampoMonto: al volver de elegir el medio no hay que abrir el teclado otra vez.
     var yaPidioFoco by rememberSaveable { mutableStateOf(false) }
     val desplazamiento = rememberScrollState()
@@ -117,6 +120,20 @@ fun AgregarGastoScreen(
                 eligiendoMedio = false
             },
             onVolver = { eligiendoMedio = false },
+            modifier = modifier
+        )
+        return
+    }
+
+    if (eligiendoCategoria) {
+        ElegirCategoriaScreen(
+            categorias = categorias,
+            seleccionada = categoriaSeleccionada,
+            onElegir = {
+                viewModel.onCategoriaSeleccionada(it)
+                eligiendoCategoria = false
+            },
+            onVolver = { eligiendoCategoria = false },
             modifier = modifier
         )
         return
@@ -159,7 +176,9 @@ fun AgregarGastoScreen(
                 SelectorCategoria(
                     categorias = categorias,
                     seleccionada = categoriaSeleccionada,
-                    onSeleccionar = viewModel::onCategoriaSeleccionada
+                    usos = usosPorCategoria,
+                    onSeleccionar = viewModel::onCategoriaSeleccionada,
+                    onVerTodas = { eligiendoCategoria = true }
                 )
                 Spacer(Modifier.height(24.dp))
                 SelectorTipo(suscripcion = suscripcion, onElegir = viewModel::onSuscripcionChange)

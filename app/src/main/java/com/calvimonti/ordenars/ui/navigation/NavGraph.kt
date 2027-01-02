@@ -99,6 +99,7 @@ fun OrdenARSNavGraph(
         composable(RutasOrdenARS.DASHBOARD) {
             DashboardScreen(
                 onNavegar = irA,
+                onGastoClick = { gasto -> navController.navigate(RutasOrdenARS.detalleGasto(gasto.id)) },
                 onVerTodoMovimientos = { irA(RutasOrdenARS.HISTORIAL) },
                 onVerPresupuesto = { categoria -> navController.navigate(RutasOrdenARS.presupuestoDe(categoria)) },
                 onVerEstadisticas = { irA(RutasOrdenARS.ESTADISTICAS) },

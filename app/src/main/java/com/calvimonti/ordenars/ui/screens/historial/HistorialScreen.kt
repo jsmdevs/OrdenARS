@@ -94,6 +94,7 @@ fun HistorialScreen(
     val busqueda by viewModel.busqueda.collectAsStateWithLifecycle()
     val comercios by viewModel.comercios.collectAsStateWithLifecycle()
     val categorias by viewModel.categorias.collectAsStateWithLifecycle()
+    val categoriasConGastos by viewModel.categoriasConGastos.collectAsStateWithLifecycle()
 
     Scaffold(
         modifier = modifier,
@@ -119,7 +120,7 @@ fun HistorialScreen(
                 BarraBusqueda(busqueda = busqueda, onBusquedaChange = viewModel::buscar)
             }
             Spacer(Modifier.height(12.dp))
-            FilaDeFiltros(filtros = filtros, categorias = categorias, onFiltrar = viewModel::filtrar)
+            FilaDeFiltros(filtros = filtros, categorias = categoriasConGastos, onFiltrar = viewModel::filtrar)
 
             if (gastosFiltrados.isEmpty()) {
                 EstadoVacio(modifier = Modifier.fillMaxSize())
@@ -176,7 +177,7 @@ private enum class Filtro { PERIODO, TIPO, CATEGORIA }
 @Composable
 internal fun FilaDeFiltros(
     filtros: FiltrosHistorial,
-    categorias: List<Categoria>,
+    categorias: List<String>,
     onFiltrar: (FiltrosHistorial) -> Unit
 ) {
     var abierto by rememberSaveable { mutableStateOf<Filtro?>(null) }
@@ -214,7 +215,7 @@ internal fun FilaDeFiltros(
         }
         Filtro.CATEGORIA -> HojaDeOpciones(
             "Categoría",
-            listOf(null to "Todas") + categorias.map { it.nombre to it.nombre },
+            listOf(null to "Todas") + (categorias + listOfNotNull(filtros.categoria)).distinct().map { it to it },
             filtros.categoria,
             cerrar
         ) {

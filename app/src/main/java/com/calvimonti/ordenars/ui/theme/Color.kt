@@ -78,7 +78,9 @@ private val TONOS_DE_CATEGORIA = mapOf(
     "#8C1B1B" to (Color(0xFFC9666B) to Color(0xFF8C1B1B)),
     "#FFD166" to (Color(0xFFE6CB7A) to Color(0xFFB58A12)),
     "#A78BFA" to (Color(0xFFA9A4F5) to Color(0xFF6F66D9)),
-    "#BA68C8" to (Color(0xFFB49BE8) to Color(0xFF8A68D6))
+    "#BA68C8" to (Color(0xFFB49BE8) to Color(0xFF8A68D6)),
+    "#EC6FA9" to (Color(0xFFE58FC0) to Color(0xFFC2478F)),
+    "#8BC34A" to (Color(0xFFA9BF62) to Color(0xFF71851F))
 )
 
 internal fun tonoDeCategoria(hex: String, oscuro: Boolean): Color? =

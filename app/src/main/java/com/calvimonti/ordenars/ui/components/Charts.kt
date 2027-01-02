@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,32 +14,46 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Moneda
+import com.calvimonti.ordenars.domain.model.coloresDelGrafico
 import com.calvimonti.ordenars.ui.theme.FondoCard
 import com.calvimonti.ordenars.ui.theme.TextoPrimario
 import com.calvimonti.ordenars.ui.theme.TextoSecundario
+import com.calvimonti.ordenars.ui.theme.colorDeCategoria
 import kotlin.math.roundToInt
 
 /**
@@ -53,6 +68,32 @@ data class RebanadaGrafico(
     val color: Color,
     val icono: String = ""
 )
+
+/** Las categorías de un gráfico, de mayor a menor, con colores que no se repiten. */
+@Composable
+fun rebanadasDe(categorias: List<Pair<Categoria, Double>>): List<RebanadaGrafico> {
+    val colores = coloresDelGrafico(categorias.map { it.first })
+    val colorOtras = ColorOtras
+    return categorias.mapIndexed { indice, (categoria, monto) ->
+        RebanadaGrafico(categoria.nombre, monto, colores[indice]?.let { colorDeCategoria(it) } ?: colorOtras, categoria.icono)
+    }
+}
+
+/** El de las que van juntas porque no alcanzan los colores. */
+val ColorOtras: Color @Composable @ReadOnlyComposable get() = TextoSecundario.copy(alpha = 0.5f)
+
+/** Cuántas de [rebanadasDe] van cada una con su color; las demás se juntan en "Otras". */
+@Composable
+@ReadOnlyComposable
+private fun List<RebanadaGrafico>.cantidadConColor(): Int = count { it.color != ColorOtras }
+
+/** Las de [rebanadasDe], con las que no tienen color propio sumadas en una sola. */
+@Composable
+fun List<RebanadaGrafico>.conOtrasJuntas(): List<RebanadaGrafico> {
+    val otras = drop(cantidadConColor())
+    if (otras.isEmpty()) return this
+    return dropLast(otras.size) + RebanadaGrafico("Otras ${otras.size}", otras.sumOf { it.valor }, ColorOtras, "📦")
+}
 
 /**
  * Gráfico de torta (en realidad una dona) de [datos] según su
@@ -217,18 +258,56 @@ fun GraficoBarras(
     }
 }
 
-/** La referencia de un gráfico, con el monto de cada porción. */
+/** La referencia de un gráfico de [rebanadasDe], con el monto de cada porción. "Otras" se abre al tocarla. */
 @Composable
 fun LeyendaConMontos(datos: List<RebanadaGrafico>, moneda: Moneda, modifier: Modifier = Modifier) {
     val total = datos.sumOf { it.valor }
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        datos.forEach { rebanada ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MarcaDeColor(rebanada.color)
-                Spacer(Modifier.width(12.dp))
-                FilaDeMonto(rebanada, total, moneda)
+    val conColor = datos.cantidadConColor()
+    val otras = datos.drop(conColor)
+    var abierta by rememberSaveable { mutableStateOf(false) }
+    Column(modifier = modifier) {
+        datos.take(conColor).forEach { FilaDeLeyenda(it, total, moneda) }
+        if (otras.isNotEmpty()) {
+            FilaDeLeyenda(
+                datos.conOtrasJuntas().last(),
+                total,
+                moneda,
+                Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = if (abierta) "Ocultar las categorías" else "Ver las categorías",
+                        onClick = { abierta = !abierta }
+                    )
+                    .semantics { stateDescription = if (abierta) "Abierta" else "Cerrada" }
+            ) {
+                Icon(
+                    Iconos.Desplegar,
+                    contentDescription = null,
+                    tint = TextoSecundario,
+                    modifier = Modifier.padding(start = 6.dp).size(18.dp).rotate(if (abierta) 180f else 0f)
+                )
             }
+            if (abierta) otras.forEach { FilaDeLeyenda(it, total, moneda) }
         }
+    }
+}
+
+@Composable
+private fun FilaDeLeyenda(
+    rebanada: RebanadaGrafico,
+    total: Double,
+    moneda: Moneda,
+    modifier: Modifier = Modifier,
+    alFinal: @Composable () -> Unit = {}
+) {
+    Row(modifier.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+        MarcaDeColor(rebanada.color)
+        Spacer(Modifier.width(12.dp))
+        IconoCategoria(rebanada.icono)
+        Spacer(Modifier.width(12.dp))
+        FilaDeMonto(rebanada, total, moneda)
+        alFinal()
     }
 }
 

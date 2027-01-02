@@ -71,7 +71,7 @@ class CopiaSeguridadUseCaseTest {
     private suspend fun telefonoConDatos() = Telefono().apply {
         categorias.sembrarPorDefectoSiVacio()
         categorias.actualizar(Categoria("Comida", "🍕", "#FFB347", listOf("pizza")))
-        categorias.crear(Categoria("Mascotas", "🐶", "#112233", listOf("Puppis")))
+        categorias.guardar(Categoria("Mascotas", "🐶", "#112233", listOf("Puppis")))
         listOf(compra, manual).forEach { gastos.insertar(it) }
         presupuestos.guardar(Presupuesto("Comida", 90000.0, 12, 2026))
         recordadas.recordar("Ana Perez", "Mascotas")
@@ -111,6 +111,19 @@ class CopiaSeguridadUseCaseTest {
         assertEquals(setOf("com.brubank"), nuevo.preferencias.billeterasDeshabilitadas().first())
         assertEquals(Tema.OSCURO, nuevo.preferencias.tema().first())
         assertEquals(VistaConsumos.GRAFICO, nuevo.preferencias.vistaConsumos().first())
+    }
+
+    @Test
+    fun `una copia de antes de las categorias nuevas no trae de vuelta las palabras que se movieron`() = runTest {
+        val viejo = Telefono().apply {
+            categorias.crear(Categoria("Comida", "🍔", "#FFB347", listOf("Rappi", "Carrefour", "El Ñandú")))
+            categorias.crear(Categoria("Salud", "💊", "#FF6B6B", listOf("farmacia")))
+        }
+        val nuevo = Telefono().apply { categorias.sembrarPorDefectoSiVacio() }
+        nuevo.copia.importar(viejo.copia.exportar())
+        val comida = nuevo.categorias.obtenerPorNombre("Comida")!!.palabrasClave
+        assertTrue("$comida", "El Ñandú" in comida && "Rappi" !in comida && "Carrefour" !in comida)
+        assertEquals(listOf("farmacia"), nuevo.categorias.obtenerPorNombre("Salud")!!.palabrasClave)
     }
 
     @Test

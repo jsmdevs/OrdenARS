@@ -31,23 +31,47 @@ private class Compra(
 
 // Cada categoría y cada medio de pago, con comercios que tienen logo y otros que no.
 private val COMPRAS = listOf(
-    Compra("CARREFOUR", "Comida", "Ualá", 25_000..140_000),
-    Compra("YPF", "Transporte", "Santander", 24_000..60_000),
+    Compra("CARREFOUR", "Supermercados", "Ualá", 25_000..140_000),
+    Compra("YPF", "Auto", "Santander", 24_000..60_000),
     Compra("Café Ejemplo", "Comida", "Mercado Pago", 4_000..12_000),
-    Compra("STEAM", "Entretenimiento", "AstroPay", 5..40, Moneda.USD),
+    Compra("Peluquería Ejemplo", "Belleza", "AstroPay", 9_000..28_000),
+    Compra("STEAM", "Gaming", "AstroPay", 5..40, Moneda.USD),
     Compra("Farmacia Ejemplo", "Salud", "Brubank", 8_000..45_000),
     Compra("UBER", "Transporte", "Naranja X", 3_000..15_000),
+    Compra("Parrilla Ejemplo", "Restaurant", "Mercado Pago", 18_000..60_000),
     Compra("EDESUR", "Servicios", "Personal Pay", 22_000..50_000),
-    Compra("RAPPI", "Comida", "Mercado Pago", 9_000..32_000),
+    Compra("RAPPI", "Delivery", "Mercado Pago", 9_000..32_000),
     Compra("Ana Perez", "Transferencias", "Santander", 10_000..80_000),
-    Compra("Librería Ejemplo", "Productividad", "Galicia", 9_000..40_000),
-    Compra("BOOKING", "Otros", "Wise", 40..160, Moneda.EUR),
+    Compra("Librería Ejemplo", "Educación", "Galicia", 9_000..40_000),
+    Compra("Cervecería Ejemplo", "Bares", "AstroPay", 8_000..26_000),
+    Compra("BOOKING", "Viajes", "Wise", 40..160, Moneda.EUR),
+    Compra("Veterinaria Ejemplo", "Mascotas", "AstroPay", 12_000..48_000),
     Compra("Kiosco Ejemplo", "Comida", "", 1_000..6_000),
-    Compra(SIN_COMERCIO, "Otros", "MODO", 2_000..30_000)
+    Compra("Impuesto Ejemplo", "Impuestos", "Galicia", 15_000..52_000),
+    Compra("NIKE", "Vestimenta", "Naranja X", 35_000..120_000),
+    Compra("MERCADO LIBRE", "Shopping", "Mercado Pago", 10_000..90_000),
+    Compra("EASY", "Hogar", "Ualá", 12_000..75_000),
+    Compra("Taller de motos Ejemplo", "Moto", "Brubank", 14_000..70_000),
+    Compra("Perfumería Ejemplo", "Cuidado personal", "Ualá", 7_000..36_000),
+    Compra("FRAVEGA", "Tecnología", "Santander", 40_000..190_000),
+    Compra("Teatro Ejemplo", "Salidas", "AstroPay", 12_000..44_000),
+    Compra("Juguetería Ejemplo", "Hijos", "Mercado Pago", 9_000..38_000),
+    Compra("Regalo para mamá", "Familia", "", 10_000..50_000),
+    Compra("Asado con amigos", "Amigos", "", 8_000..30_000),
+    Compra("Cancha Ejemplo", "Deportes", "Mercado Pago", 5_000..18_000),
+    Compra("Pinturería Ejemplo", "Hobbies", "Ualá", 6_000..25_000),
+    Compra("TEMU", "Boludeces", "AstroPay", 4..30, Moneda.USD),
+    Compra("Oficina Ejemplo", "Trabajo", "Galicia", 10_000..42_000),
+    Compra("Insumos Ejemplo", "Mi Negocio", "Santander", 20_000..95_000),
+    Compra("Cajero Ejemplo", "Cajeros", "Galicia", 20_000..100_000),
+    Compra("Fondo Ejemplo", "Inversiones", "Ualá", 30_000..150_000),
+    Compra("Comedor Ejemplo", "Donaciones", "Mercado Pago", 3_000..15_000),
+    Compra("Varios Ejemplo", "Otros", "", 2_000..20_000),
+    Compra(SIN_COMERCIO, "Sin categoría", "MODO", 2_000..30_000)
 )
 
-private const val CANTIDAD_DE_COMPRAS = 90
-private const val DIAS_ENTRE_COMPRAS = 2 // cubren 6 meses, y cada categoría aparece todos los meses
+private const val CANTIDAD_DE_COMPRAS = 180
+private const val DIAS_ENTRE_COMPRAS = 1 // cubren 6 meses: cada categoría aparece varias veces
 
 /** [montos] va del más nuevo al más viejo: uno por período hacia atrás desde hace [diasDelUltimo] días. */
 private class Abono(
@@ -85,12 +109,12 @@ private val ABONOS = listOf(
         cambio = Cambio(1, "Mercado Pago", "DLO*SPOTIFY")),
     Abono("Hosting Ejemplo", "Servicios", "ARQ", 10, List(6) { 12 }, Moneda.EUR),
     Abono("GOOGLE ONE", "Servicios", "Naranja X", 23, listOf(32_400), frecuencia = Frecuencia.ANUAL),
-    Abono("Clase Ejemplo", "Salud", "Brubank", 2, List(10) { 6_000 }, frecuencia = Frecuencia.SEMANAL),
+    Abono("Clase Ejemplo", "Educación", "Brubank", 2, List(10) { 6_000 }, frecuencia = Frecuencia.SEMANAL),
     // Hace más de un mes que no se cobra.
     Abono("PRIME VIDEO", "Entretenimiento", "Ualá", 40, listOf(6_500, 6_500, 5_900)),
     Abono("DISNEY PLUS", "Entretenimiento", "Santander", 75, listOf(10_900, 9_800), terminadaHace = 60),
     // Sin marcar: la app pregunta si es una suscripción.
-    Abono("Gimnasio Ejemplo", "Salud", "Mercado Pago", 8, listOf(18_000, 18_000), marcado = false)
+    Abono("Gimnasio Ejemplo", "Deportes", "Mercado Pago", 8, listOf(18_000, 18_000), marcado = false)
 )
 
 /** Seis meses hacia atrás desde [hoy], siempre los mismos para la misma fecha. */

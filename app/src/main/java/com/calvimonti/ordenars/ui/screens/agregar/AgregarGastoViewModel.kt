@@ -15,6 +15,7 @@ import com.calvimonti.ordenars.domain.model.MediosDePago
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
 import com.calvimonti.ordenars.domain.model.mediosDePago
+import com.calvimonti.ordenars.domain.model.usosPorCategoria
 import com.calvimonti.ordenars.domain.usecase.RegistrarGastoUseCase
 import com.calvimonti.ordenars.domain.usecase.VerificarAlertaPresupuestoUseCase
 import com.calvimonti.ordenars.service.OrdenARSNotificationListener.Companion.BILLETERAS_CONOCIDAS
@@ -84,6 +85,11 @@ class AgregarGastoViewModel @Inject constructor(
 
     val categorias: StateFlow<List<Categoria>> = categoriaRepository.obtenerTodas()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Para ofrecer primero las categorías que más usa. */
+    val usosPorCategoria: StateFlow<Map<String, Int>> = gastoRepository.obtenerTodos()
+        .map { gastos -> usosPorCategoria(gastos) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val formularioValido: StateFlow<Boolean> = combine(_monto, _categoriaSeleccionada) { monto, categoria ->
         (monto.aNumero() ?: 0.0) > 0.0 && categoria != null

@@ -44,6 +44,7 @@ class EliminarCategoriaUseCaseTest {
     fun `no deja borrar Otros porque es el fallback del categorizador`() = runTest {
         assertEquals(EliminarCategoriaUseCase.Resultado.EsProtegida, eliminar("Otros"))
         assertNotNull(categorias.obtenerPorNombre("Otros"))
+        assertEquals(EliminarCategoriaUseCase.Resultado.EsProtegida, eliminar("Sin categoría"))
     }
 
     @Test
