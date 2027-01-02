@@ -19,7 +19,7 @@ class MarcarSuscripcionUseCase @Inject constructor(
     suspend operator fun invoke(gasto: Gasto, suscripcion: Boolean, todos: Boolean) {
         val comercio = gasto.textoDelComercio
         val cambian = if (todos && comercio != null) {
-            if (suscripcion) suscripcionRepository.recordar(comercio) else suscripcionRepository.olvidar(comercio)
+            suscripcionRepository.recordar(comercio, suscripcion)
             val clave = claveDeConsumo(comercio)
             gastoRepository.obtenerTodos().first().filter { it.textoDelComercio?.let(::claveDeConsumo) == clave }
         } else {

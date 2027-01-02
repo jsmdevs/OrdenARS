@@ -9,8 +9,11 @@ import com.calvimonti.ordenars.domain.model.textoDelComercio
 import com.calvimonti.ordenars.domain.usecase.CATEGORIA_TRANSFERENCIAS
 import com.calvimonti.ordenars.service.NotificationParser
 
-/** [patron] busca palabras enteras: "uber" no está en "uberaba", "netflix\w*" sí en "netflixcom". */
-private class LogoIncluido(@DrawableRes val logo: Int, patron: String) {
+/**
+ * [patron] busca palabras enteras: "uber" no está en "uberaba", "netflix\w*" sí en "netflixcom".
+ * [suscripcion] es para lo que siempre o casi siempre se paga así; la lista la eligió el usuario.
+ */
+private class LogoIncluido(@DrawableRes val logo: Int, patron: String, val suscripcion: Boolean = false) {
     private val regex = Regex("""(?<!\w)(?:$patron)(?!\w)""")
     fun reconoce(nombre: String): Boolean = regex.containsMatchIn(nombre)
 }
@@ -30,18 +33,18 @@ private fun comoNombre(nombre: String): String =
  * comparan con normalizarNombre(): sin tildes, sin signos y en minúsculas.
  */
 private val LOGOS_DE_COMERCIOS = listOf(
-    LogoIncluido(R.drawable.comercio_spotify, """spotify\w*"""),
-    LogoIncluido(R.drawable.comercio_youtube, """youtube\w*"""),
-    LogoIncluido(R.drawable.comercio_netflix, """netflix\w*"""),
-    LogoIncluido(R.drawable.comercio_hbomax, """hbo|hbomax\w*"""),
+    LogoIncluido(R.drawable.comercio_spotify, """spotify\w*""", suscripcion = true),
+    LogoIncluido(R.drawable.comercio_youtube, """youtube\w*""", suscripcion = true),
+    LogoIncluido(R.drawable.comercio_netflix, """netflix\w*""", suscripcion = true),
+    LogoIncluido(R.drawable.comercio_hbomax, """hbo|hbomax\w*""", suscripcion = true),
     // "Disney" solo es el servicio; "Disney Store" no.
-    LogoIncluido(R.drawable.comercio_disneyplus, """disney ?plus|^disney$"""),
-    LogoIncluido(R.drawable.comercio_paramount, """paramount|paramount ?plus"""),
-    LogoIncluido(R.drawable.comercio_crunchyroll, """crunchyroll\w*"""),
+    LogoIncluido(R.drawable.comercio_disneyplus, """disney ?plus|^disney$""", suscripcion = true),
+    LogoIncluido(R.drawable.comercio_paramount, """paramount|paramount ?plus""", suscripcion = true),
+    LogoIncluido(R.drawable.comercio_crunchyroll, """crunchyroll\w*""", suscripcion = true),
     LogoIncluido(R.drawable.comercio_twitch, """twitch\w*"""),
-    LogoIncluido(R.drawable.comercio_tidal, """tidal"""),
-    LogoIncluido(R.drawable.comercio_deezer, """deezer\w*"""),
-    LogoIncluido(R.drawable.comercio_chatgpt, """chatgpt\w*|openai\w*"""),
+    LogoIncluido(R.drawable.comercio_tidal, """tidal""", suscripcion = true),
+    LogoIncluido(R.drawable.comercio_deezer, """deezer\w*""", suscripcion = true),
+    LogoIncluido(R.drawable.comercio_chatgpt, """chatgpt\w*|openai\w*""", suscripcion = true),
     LogoIncluido(R.drawable.comercio_playstation, """playstation\w*|psn"""),
     LogoIncluido(R.drawable.comercio_steam, """steam|steamgames\w*|steampowered\w*"""),
     LogoIncluido(R.drawable.comercio_xbox, """xbox\w*|game ?pass"""),
@@ -90,22 +93,22 @@ private val LOGOS_DE_COMERCIOS = listOf(
     LogoIncluido(R.drawable.comercio_airbnb, """airbnb\w*"""),
     LogoIncluido(R.drawable.comercio_booking, """booking|bookingcom"""),
     LogoIncluido(R.drawable.comercio_despegar, """despegar|despegarcom"""),
-    LogoIncluido(R.drawable.comercio_canva, """canva|canvacom"""),
+    LogoIncluido(R.drawable.comercio_canva, """canva|canvacom""", suscripcion = true),
     LogoIncluido(R.drawable.comercio_shein, """shein\w*"""),
     LogoIncluido(R.drawable.comercio_aliexpress, """ali ?express\w*"""),
     LogoIncluido(R.drawable.comercio_nike, """nike|nikecom"""),
     LogoIncluido(R.drawable.comercio_adidas, """adidas\w*"""),
-    LogoIncluido(R.drawable.comercio_claude, comoNombre("claude") + """|claude ?ai|claude (?:pro|max)|anthropic\w*"""),
+    LogoIncluido(R.drawable.comercio_claude, comoNombre("claude") + """|claude ?ai|claude (?:pro|max)|anthropic\w*""", suscripcion = true),
     LogoIncluido(R.drawable.comercio_roblox, """roblox\w*"""),
     LogoIncluido(R.drawable.comercio_telecentro, """telecentro"""),
-    LogoIncluido(R.drawable.comercio_directvgo, """direct ?tv ?go\w*|directv ?go\w*|dgo"""),
+    LogoIncluido(R.drawable.comercio_directvgo, """direct ?tv ?go\w*|directv ?go\w*|dgo""", suscripcion = true),
     LogoIncluido(R.drawable.comercio_directv, """directv\w*|direct? tv"""),
     LogoIncluido(R.drawable.comercio_osde, """osde"""),
-    LogoIncluido(R.drawable.comercio_smartfit, """smart ?fit\w*"""),
+    LogoIncluido(R.drawable.comercio_smartfit, """smart ?fit\w*""", suscripcion = true),
     LogoIncluido(R.drawable.comercio_mercadolibre, """mercado ?libre\w*"""),
-    LogoIncluido(R.drawable.comercio_primevideo, """prime ?video\w*"""),
-    LogoIncluido(R.drawable.comercio_amazonmusic, """(?:amazon|amzn) ?music"""),
-    LogoIncluido(R.drawable.comercio_googleone, """google ?one"""),
+    LogoIncluido(R.drawable.comercio_primevideo, """prime ?video\w*""", suscripcion = true),
+    LogoIncluido(R.drawable.comercio_amazonmusic, """(?:amazon|amzn) ?music""", suscripcion = true),
+    LogoIncluido(R.drawable.comercio_googleone, """google ?one""", suscripcion = true),
     LogoIncluido(R.drawable.comercio_googleplay, """google ?play"""),
     LogoIncluido(R.drawable.comercio_samsung, """samsung\w*"""),
     LogoIncluido(R.drawable.comercio_amazon, """amazon|amzn"""),
@@ -119,9 +122,14 @@ private val LOGOS_DE_COMERCIOS = listOf(
 
 /** El logo que trae la app para este comercio, o null si no lo conoce. */
 @DrawableRes
-internal fun logoIncluidoDe(nombre: String): Int? {
+internal fun logoIncluidoDe(nombre: String): Int? = incluidoDe(nombre)?.logo
+
+/** True si es un servicio que se paga casi siempre como suscripción: Netflix sí, Google Play no. */
+internal fun sueleSerSuscripcion(nombre: String): Boolean = incluidoDe(nombre)?.suscripcion == true
+
+private fun incluidoDe(nombre: String): LogoIncluido? {
     val normalizado = normalizarNombre(nombre)
-    return LOGOS_DE_COMERCIOS.firstOrNull { it.reconoce(normalizado) }?.logo
+    return LOGOS_DE_COMERCIOS.firstOrNull { it.reconoce(normalizado) }
 }
 
 /**
@@ -130,7 +138,10 @@ internal fun logoIncluidoDe(nombre: String): Int? {
  */
 @DrawableRes
 internal fun logoIncluidoDe(gasto: Gasto, comercio: Comercio?): Int? {
-    if (gasto.categoria == CATEGORIA_TRANSFERENCIAS.nombre) return null
-    val logo = comercio?.nombre?.let(::logoIncluidoDe) ?: gasto.textoDelComercio?.let(::logoIncluidoDe)
-    return logo?.takeIf { NotificationParser.parsearTransferencia(gasto.textoOriginal) == null }
+    if (gasto.esTransferencia) return null
+    return comercio?.nombre?.let(::logoIncluidoDe) ?: gasto.textoDelComercio?.let(::logoIncluidoDe)
 }
+
+/** También si el usuario le cambió la categoría: lo dice el aviso. */
+internal val Gasto.esTransferencia: Boolean
+    get() = categoria == CATEGORIA_TRANSFERENCIAS.nombre || NotificationParser.parsearTransferencia(textoOriginal) != null

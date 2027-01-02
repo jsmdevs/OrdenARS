@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -75,6 +76,7 @@ class CopiaSeguridadUseCaseTest {
         comercios.guardar(Comercio("cafe el nandu", "El Ñandú", LOGO))
         comercios.guardar(Comercio("ana perez", "Ana"))
         suscripciones.recordar("Ana Perez")
+        suscripciones.recordar("NETFLIX.COM", esSuscripcion = false)
         AJUSTES.forEach { suscripciones.guardarAjuste(it) }
         preferencias.setNombrePropio("Martín Gómez")
         preferencias.setBilleteraHabilitada("com.brubank", false)
@@ -98,6 +100,7 @@ class CopiaSeguridadUseCaseTest {
         assertArrayEquals(LOGO, comercios.getValue("cafe el nandu").logo)
         assertEquals("Ana" to null, comercios.getValue("ana perez").let { it.nombre to it.logo })
         assertTrue(nuevo.suscripciones.esSuscripcion("ANA PEREZ"))
+        assertFalse(nuevo.suscripciones.esSuscripcion("NETFLIX.COM"))
         assertEquals(AJUSTES, nuevo.suscripciones.obtenerAjustes().first().values.toList())
         assertEquals("Martín Gómez", nuevo.preferencias.nombrePropio().first())
         assertEquals(setOf("com.brubank"), nuevo.preferencias.billeterasDeshabilitadas().first())
@@ -120,7 +123,7 @@ class CopiaSeguridadUseCaseTest {
     fun `una copia de antes de las suscripciones trae todo como compra unica`() = runTest {
         val copia = telefonoConDatos().copia.exportar()
             .replace(Regex(",?\\s*\"suscripcion\": (true|false)"), "")
-            .replace(Regex(",?\\s*\"(suscripciones|ajustesDeSuscripciones)\": \\[[^]]*]"), "").replace(Regex("\\{\\s*,"), "{")
+            .replace(Regex(",?\\s*\"(suscripciones|comprasUnicas|ajustesDeSuscripciones)\": \\[[^]]*]"), "").replace(Regex("\\{\\s*,"), "{")
         assertTrue(copia, "suscripcion" !in copia.lowercase())
         val telefono = Telefono()
         assertEquals(Resultado(importados = 2, repetidos = 0), telefono.copia.importar(copia))

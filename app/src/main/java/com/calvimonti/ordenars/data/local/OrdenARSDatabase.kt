@@ -25,12 +25,13 @@ import com.calvimonti.ordenars.data.repository.CATEGORIA_PRODUCTIVIDAD
         GastoEntity::class, CategoriaEntity::class, PresupuestoEntity::class, CategoriaRecordadaEntity::class,
         ComercioEntity::class, SuscripcionEntity::class, AjusteSuscripcionEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // agrega gastos.moneda, gastos.comercio, categorias_recordadas y comercios
         AutoMigration(from = 2, to = 3, spec = AgregarProductividad::class), // agrega gastos.suscripcion y suscripciones
-        AutoMigration(from = 3, to = 4) // agrega ajustes_suscripciones
+        AutoMigration(from = 3, to = 4), // agrega ajustes_suscripciones
+        AutoMigration(from = 4, to = 5) // agrega suscripciones.esSuscripcion
     ]
 )
 abstract class OrdenARSDatabase : RoomDatabase() {

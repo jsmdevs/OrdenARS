@@ -9,17 +9,18 @@ import com.calvimonti.ordenars.data.repository.ComercioRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
 import com.calvimonti.ordenars.data.repository.SuscripcionRepository
+import com.calvimonti.ordenars.data.repository.esSuscripcion
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Comercio
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.GastoPorCategoria
 import com.calvimonti.ordenars.domain.model.Moneda
-import com.calvimonti.ordenars.domain.model.claveDeConsumo
 import com.calvimonti.ordenars.domain.model.soloEnPesos
 import com.calvimonti.ordenars.domain.model.textoDelComercio
 import com.calvimonti.ordenars.domain.usecase.EdicionDeGasto
 import com.calvimonti.ordenars.domain.usecase.EditarGastoUseCase
 import com.calvimonti.ordenars.domain.usecase.VerificarAlertaPresupuestoUseCase
+import com.calvimonti.ordenars.ui.components.esTransferencia
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Calendar
 import javax.inject.Inject
@@ -100,7 +101,7 @@ class DetalleGastoViewModel @Inject constructor(
         gasto,
         suscripcionRepository.obtenerTodas()
     ) { gastoActual, marcadas ->
-        gastoActual?.textoDelComercio?.let { claveDeConsumo(it) in marcadas }
+        gastoActual?.textoDelComercio?.let { marcadas.esSuscripcion(it, gastoActual.esTransferencia) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun editar(edicion: EdicionDeGasto) {

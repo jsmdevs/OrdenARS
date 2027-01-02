@@ -62,12 +62,13 @@ class EjemplosViewModelTest {
         val ajustes = suscripciones.obtenerAjustes().first()
         assertEquals(setOf("google one", "clase ejemplo", "disney plus"), ajustes.keys)
         assertEquals(ajusteReal, ajustes["google one"])
-        assertTrue(suscripciones.esSuscripcion("NETFLIX"))
+        assertTrue(suscripciones.esSuscripcion("CLASE EJEMPLO"))
+        suscripciones.recordar("NETFLIX", esSuscripcion = false) // probar a desmarcar un ejemplo
 
         viewModel.borrar()
         assertEquals(listOf(real), gastos.obtenerTodos().first().map { it.copy(id = 0) })
         assertEquals(mapOf("google one" to ajusteReal), suscripciones.obtenerAjustes().first())
-        assertEquals(setOf("google one"), suscripciones.obtenerTodas().first())
+        assertEquals(emptyMap<String, Boolean>(), suscripciones.obtenerTodas().first())
         assertEquals("Consumos de ejemplo borrados: $cantidad", viewModel.mensaje.value)
     }
 

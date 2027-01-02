@@ -136,17 +136,17 @@ class FakeComercioDao : ComercioDao {
 }
 
 class FakeSuscripcionDao : SuscripcionDao {
-    val tabla = MutableStateFlow<List<String>>(emptyList())
+    val tabla = MutableStateFlow<List<SuscripcionEntity>>(emptyList())
 
     override suspend fun guardar(suscripcion: SuscripcionEntity) {
-        tabla.value = (tabla.value + suscripcion.clave).distinct()
+        tabla.value = tabla.value.filterNot { it.clave == suscripcion.clave } + suscripcion
     }
 
     override suspend fun eliminar(clave: String) {
-        tabla.value = tabla.value - clave
+        tabla.value = tabla.value.filterNot { it.clave == clave }
     }
 
-    override fun obtenerTodas(): Flow<List<String>> = tabla
+    override fun obtenerTodas(): Flow<List<SuscripcionEntity>> = tabla
 
     private val ajustes = MutableStateFlow<List<AjusteSuscripcionEntity>>(emptyList())
 

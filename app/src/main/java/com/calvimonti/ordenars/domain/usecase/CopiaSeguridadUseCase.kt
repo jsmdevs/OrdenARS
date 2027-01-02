@@ -38,7 +38,8 @@ class CopiaSeguridadUseCase @Inject constructor(
             presupuestos = presupuestoRepository.obtenerTodos(),
             categoriasRecordadas = categoriaRecordadaRepository.obtenerTodas(),
             comercios = comercioRepository.obtenerTodos().first().values.toList(),
-            suscripciones = suscripcionRepository.obtenerTodas().first(),
+            suscripciones = suscripcionRepository.obtenerTodas().first().filterValues { it }.keys,
+            comprasUnicas = suscripcionRepository.obtenerTodas().first().filterValues { !it }.keys,
             ajustesDeSuscripciones = suscripcionRepository.obtenerAjustes().first().values.toList(),
             configuracion = CopiaSeguridad.Configuracion(
                 nombrePropio = preferenciasRepository.nombrePropio().first(),
@@ -74,6 +75,7 @@ class CopiaSeguridadUseCase @Inject constructor(
             }
             copia.comercios.forEach { comercioRepository.guardar(it) }
             copia.suscripciones.forEach { suscripcionRepository.recordar(it) }
+            copia.comprasUnicas.forEach { suscripcionRepository.recordar(it, esSuscripcion = false) }
             copia.ajustesDeSuscripciones.forEach { suscripcionRepository.guardarAjuste(it) }
             nuevos = gastosQueFaltan(copia.gastos, gastoRepository.obtenerTodos().first())
             nuevos.forEach { gastoRepository.insertar(it) }

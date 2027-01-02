@@ -7,26 +7,30 @@ import com.calvimonti.ordenars.domain.model.AjusteSuscripcion
 import com.calvimonti.ordenars.domain.model.Frecuencia
 import com.calvimonti.ordenars.domain.model.claveDeConsumo
 import java.time.LocalDate
+import com.calvimonti.ordenars.ui.components.sueleSerSuscripcion
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/** Los comercios que el usuario marcó como suscripción, para reconocer sus próximos gastos, y lo que corrigió de cada una. */
+/** Qué comercios son una suscripción, para reconocer sus próximos gastos, y lo que el usuario corrigió de cada una. */
 @Singleton
 class SuscripcionRepository @Inject constructor(
     private val dao: SuscripcionDao
 ) {
-    suspend fun recordar(descripcion: String) = dao.guardar(SuscripcionEntity(claveDeConsumo(descripcion)))
+    suspend fun recordar(descripcion: String, esSuscripcion: Boolean = true) =
+        dao.guardar(SuscripcionEntity(claveDeConsumo(descripcion), esSuscripcion))
 
+    /** Vuelve a lo que la app supone para ese comercio. */
     suspend fun olvidar(descripcion: String) = dao.eliminar(claveDeConsumo(descripcion))
 
-    suspend fun esSuscripcion(descripcion: String): Boolean =
-        claveDeConsumo(descripcion) in obtenerTodas().first()
+    suspend fun esSuscripcion(descripcion: String, esTransferencia: Boolean = false): Boolean =
+        obtenerTodas().first().esSuscripcion(descripcion, esTransferencia)
 
-    /** Las claves, ver [claveDeConsumo]. */
-    fun obtenerTodas(): Flow<Set<String>> = dao.obtenerTodas().map { it.toSet() }
+    /** Lo que eligió el usuario, por clave (ver [claveDeConsumo]): true es suscripción y false, compra única. */
+    fun obtenerTodas(): Flow<Map<String, Boolean>> =
+        dao.obtenerTodas().map { elegidas -> elegidas.associate { it.clave to it.esSuscripcion } }
 
     suspend fun guardarAjuste(ajuste: AjusteSuscripcion) = dao.guardarAjuste(
         AjusteSuscripcionEntity(ajuste.clave, ajuste.inicio?.toEpochDay(), ajuste.frecuencia.name, ajuste.terminada)
@@ -46,3 +50,10 @@ class SuscripcionRepository @Inject constructor(
         }
     }
 }
+
+/**
+ * Gana lo que eligió el usuario. Si no eligió nada, los servicios conocidos son una
+ * suscripción, salvo en una transferencia: el destinatario puede ser una persona.
+ */
+fun Map<String, Boolean>.esSuscripcion(descripcion: String, esTransferencia: Boolean = false): Boolean =
+    this[claveDeConsumo(descripcion)] ?: (!esTransferencia && sueleSerSuscripcion(descripcion))

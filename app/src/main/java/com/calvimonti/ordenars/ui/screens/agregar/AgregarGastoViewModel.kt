@@ -8,12 +8,12 @@ import com.calvimonti.ordenars.data.repository.CategoriaRecordadaRepository
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.SuscripcionRepository
+import com.calvimonti.ordenars.data.repository.esSuscripcion
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.MediosDePago
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
-import com.calvimonti.ordenars.domain.model.claveDeConsumo
 import com.calvimonti.ordenars.domain.model.mediosDePago
 import com.calvimonti.ordenars.domain.usecase.RegistrarGastoUseCase
 import com.calvimonti.ordenars.domain.usecase.VerificarAlertaPresupuestoUseCase
@@ -61,11 +61,11 @@ class AgregarGastoViewModel @Inject constructor(
 
     private val _suscripcionElegida = MutableStateFlow<Boolean?>(null)
 
-    /** Mientras no elija, lo que haya marcado antes para ese comercio. */
+    /** Mientras no elija, lo que corresponda a ese comercio. */
     val suscripcion: StateFlow<Boolean> = combine(
         _suscripcionElegida, _descripcion, suscripcionRepository.obtenerTodas()
     ) { elegida, descripcion, marcadas ->
-        elegida ?: (descripcion.isNotBlank() && claveDeConsumo(descripcion) in marcadas)
+        elegida ?: (descripcion.isNotBlank() && marcadas.esSuscripcion(descripcion))
     }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** Vacío si no lo eligió: es opcional. Se guarda donde los gastos automáticos guardan su billetera. */

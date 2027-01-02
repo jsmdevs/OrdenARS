@@ -99,7 +99,9 @@ class OrdenARSNotificationListener : NotificationListenerService() {
                         nombreBilletera = nombreBilletera,
                         textoOriginal = textoCompleto,
                         moneda = detectado.moneda,
-                        suscripcion = suscripcionRepository.esSuscripcion(detectado.descripcion)
+                        suscripcion = suscripcionRepository.esSuscripcion(
+                            detectado.descripcion, esTransferencia = transferencia != null
+                        )
                     )
                 )
                 verificarAlertaPresupuestoUseCase(categoria)

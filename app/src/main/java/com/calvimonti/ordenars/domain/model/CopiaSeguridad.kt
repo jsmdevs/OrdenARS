@@ -9,6 +9,8 @@ data class CopiaSeguridad(
     val comercios: List<Comercio> = emptyList(),
     /** Las claves de los comercios marcados como suscripción. */
     val suscripciones: Set<String> = emptySet(),
+    /** Las de los que el usuario marcó como compra única. */
+    val comprasUnicas: Set<String> = emptySet(),
     val ajustesDeSuscripciones: List<AjusteSuscripcion> = emptyList(),
     /** null si el archivo no trae configuración (un CSV): no hay que tocar la actual. */
     val configuracion: Configuracion? = null

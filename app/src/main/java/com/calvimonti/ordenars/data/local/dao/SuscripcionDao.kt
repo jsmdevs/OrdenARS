@@ -11,14 +11,14 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface SuscripcionDao {
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun guardar(suscripcion: SuscripcionEntity)
 
     @Query("DELETE FROM suscripciones WHERE clave = :clave")
     suspend fun eliminar(clave: String)
 
-    @Query("SELECT clave FROM suscripciones")
-    fun obtenerTodas(): Flow<List<String>>
+    @Query("SELECT * FROM suscripciones")
+    fun obtenerTodas(): Flow<List<SuscripcionEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun guardarAjuste(ajuste: AjusteSuscripcionEntity)

@@ -145,11 +145,15 @@ palabra clave vacía se ignora.
 | `presupuestos` | `categoria` + `mes` + `anio` | monto máximo |
 | `categorias_recordadas` | `clave` (comercio o destinatario normalizado) | categoría que eligió el usuario |
 | `comercios` | `clave` (la misma) | nombre y logo (JPEG de 192 px) que eligió el usuario |
-| `suscripciones` | `clave` (la misma) | comercios cuyos próximos gastos se guardan como suscripción |
+| `suscripciones` | `clave` (la misma) | si el usuario eligió que los próximos gastos del comercio se guarden como suscripción o como compra única |
 | `ajustes_suscripciones` | `clave` (la misma) | lo que el usuario corrigió de una suscripción: inicio del período, cada cuánto se cobra y cuándo la dejó |
 
 Cada gasto tiene una sola categoría y, aparte, es una suscripción o una compra
 única. Así ningún gasto suma dos veces en los gráficos ni en los presupuestos.
+
+Si el usuario no eligió nada, `esSuscripcion` (en `SuscripcionRepository.kt`) toma como
+suscripción los 17 servicios marcados con `suscripcion = true` en `LogosDeComercios.kt`.
+Una transferencia no entra en esa regla: el destinatario puede ser una persona.
 
 Una suscripción no se guarda: `suscripcionesDe` la arma con los gastos marcados del
 mismo comercio. Los períodos se cuentan desde el primer pago, o desde el inicio que

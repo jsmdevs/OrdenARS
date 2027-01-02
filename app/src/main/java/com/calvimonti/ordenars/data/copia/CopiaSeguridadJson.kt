@@ -69,6 +69,7 @@ fun escribirCopia(copia: CopiaSeguridad): String = JSONObject()
             .apply { comercio.logo?.let { put("logo", Base64.getEncoder().encodeToString(it)) } }
     })
     .put("suscripciones", JSONArray(copia.suscripciones.toList()))
+    .put("comprasUnicas", JSONArray(copia.comprasUnicas.toList()))
     .put("ajustesDeSuscripciones", copia.ajustesDeSuscripciones.aJson { ajuste ->
         JSONObject()
             .put("clave", ajuste.clave)
@@ -115,6 +116,7 @@ fun leerCopia(texto: String): CopiaSeguridad {
             // No están en las copias hechas antes de que existieran los logos.
             comercios = raiz.optJSONArray("comercios")?.objetos().orEmpty().map { it.aComercio() },
             suscripciones = raiz.optJSONArray("suscripciones")?.textos().orEmpty().toSet(),
+            comprasUnicas = raiz.optJSONArray("comprasUnicas")?.textos().orEmpty().toSet(),
             ajustesDeSuscripciones = raiz.optJSONArray("ajustesDeSuscripciones")?.objetos().orEmpty().map { it.aAjuste() },
             configuracion = raiz.optJSONObject("configuracion")?.let {
                 CopiaSeguridad.Configuracion(

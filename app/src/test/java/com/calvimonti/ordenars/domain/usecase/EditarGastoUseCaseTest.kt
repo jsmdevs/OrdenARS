@@ -85,6 +85,22 @@ class EditarGastoUseCaseTest {
     }
 
     @Test
+    fun `un servicio conocido es suscripcion hasta que el usuario lo desmarca`() = runTest {
+        assertTrue(suscripciones.esSuscripcion("NETFLIX.COM"))
+        assertFalse(suscripciones.esSuscripcion("Claude", esTransferencia = true)) // puede ser una persona
+
+        val gasto = guardar("NETFLIX.COM")
+        gastos.insertar(gasto.copy(suscripcion = true))
+        editar(actual(gasto), EdicionDeGasto(tipo = Tipo(suscripcion = false, todosLosDelComercio = false)))
+        assertTrue(suscripciones.esSuscripcion("NETFLIX.COM")) // solo ese gasto
+
+        editar(actual(gasto), EdicionDeGasto(tipo = Tipo(suscripcion = false, todosLosDelComercio = true)))
+        assertFalse(suscripciones.esSuscripcion("NETFLIX.COM"))
+        editar(actual(gasto), EdicionDeGasto(tipo = Tipo(suscripcion = true, todosLosDelComercio = true)))
+        assertTrue(suscripciones.esSuscripcion("NETFLIX.COM"))
+    }
+
+    @Test
     fun `lo que no se toco queda igual`() = runTest {
         val gasto = guardar("SPOTIFY")
         editar(gasto, EdicionDeGasto())

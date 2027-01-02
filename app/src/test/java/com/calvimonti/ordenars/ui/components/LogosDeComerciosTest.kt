@@ -105,6 +105,22 @@ class LogosDeComerciosTest {
         SIN_COMERCIO to null
     )
 
+    @Test
+    fun `solo los servicios elegidos suelen ser una suscripcion`() {
+        val nombres = listOf(
+            "NETFLIX.COM", "HBO Max", "Disney+", "AMZN PRIME VIDEO", "Paramount+", "Crunchyroll", "GOOGLE *YOUTUBE PREMIUM",
+            "DIRECTV GO", "Spotify P1B2C3", "TIDAL", "Deezer", "Amazon Music", "GOOGLE*ONE 11M", "OPENAI *CHATGPT SUBSCR",
+            "CLAUDE.AI SUBSCRIPTION", "Canva", "SMARTFIT"
+        )
+        assertEquals(17, nombres.size)
+        assertEquals(nombres, nombres.filter(::sueleSerSuscripcion))
+        val otros = listOf(
+            "Google", "Google Play", "DirecTV", "Amazon", "Apple", "Disney Store", "Personal", "Edenor", "Twitch", "Uber",
+            "Kiosco", SIN_COMERCIO
+        )
+        assertEquals(emptyList<String>(), otros.filter(::sueleSerSuscripcion))
+    }
+
     private val gasto = Gasto(
         monto = 1.0, descripcion = "GOOGLE*ONE", categoria = "Servicios", fecha = 0,
         origen = OrigenGasto.NOTIFICACION, textoOriginal = "Pagaste \$1 en GOOGLE*ONE"

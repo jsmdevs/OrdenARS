@@ -120,7 +120,7 @@ pendientes · ⬜ no implementado.
 | RF-31 | Desde la edición de un gasto, el usuario puede eliminarlo con confirmación previa. | ✅ |
 | RF-31b | Desde la edición de un gasto, el usuario puede ponerle nombre y logo al comercio; valen para todos sus gastos y entran en la copia de seguridad. | ✅ |
 | RF-31c | La app trae el logo de 81 comercios conocidos y lo muestra sin que el usuario lo cargue; si el usuario elige otro, se usa el suyo. | ✅ |
-| RF-31d | Cada gasto es una suscripción o una compra única. El usuario lo marca al cargarlo o al editarlo, para ese solo o para todos los del comercio, y Estadísticas muestra cuánto se fue en cada tipo en el mes. | ✅ |
+| RF-31d | Cada gasto es una suscripción o una compra única. El usuario lo marca al cargarlo o al editarlo, para ese solo o para todos los del comercio. Netflix, Spotify y otros 15 servicios entran como suscripción desde el primer pago, salvo que el usuario los desmarque. Estadísticas muestra cuánto se fue en cada tipo en el mes. | ✅ |
 | RF-31e | La sección Suscripciones muestra lo que se paga por mes y, de cada una, el período, el próximo cobro, el último aumento y los pagos. El usuario puede corregir el inicio del período, elegir si se cobra por semana, mes o año y marcar que ya no la tiene. | ✅ |
 
 ### 2.7 Presupuestos

@@ -36,12 +36,12 @@ class EjemplosViewModel @Inject constructor(
             transaccion.ejecutar {
                 borrarEjemplos() // cargar dos veces no los duplica
                 categoriaRepository.crearSiFalta(CATEGORIA_TRANSFERENCIAS)
-                // Lo que el usuario corrigió de una suscripción real no se pisa.
-                val propios = suscripcionRepository.obtenerAjustes().first()
+                // De un comercio que también tiene gastos reales no se toca nada.
+                val reales = gastoRepository.obtenerTodos().first().claves()
                 ejemplos.gastos.forEach { gastoRepository.insertar(it) }
                 // Así un aviso simulado de Netflix entra como suscripción.
-                ejemplos.gastos.clavesDeSuscripcion().forEach { suscripcionRepository.recordar(it) }
-                ejemplos.ajustes.filter { it.clave !in propios }.forEach { suscripcionRepository.guardarAjuste(it) }
+                (ejemplos.gastos.filter { it.suscripcion }.claves() - reales).forEach { suscripcionRepository.recordar(it) }
+                ejemplos.ajustes.filter { it.clave !in reales }.forEach { suscripcionRepository.guardarAjuste(it) }
             }
             _mensaje.value = "Se cargaron ${ejemplos.gastos.size} consumos de ejemplo"
         }
@@ -64,13 +64,13 @@ class EjemplosViewModel @Inject constructor(
         val (ejemplos, reales) = gastoRepository.obtenerTodos().first().partition { it.textoOriginal == MARCA_DE_EJEMPLO }
         ejemplos.forEach { gastoRepository.eliminar(it) }
         // También lo que se haya probado a cambiar en ellos, salvo que haya un gasto real del mismo comercio.
-        (ejemplos.clavesDeSuscripcion() - reales.clavesDeSuscripcion()).forEach {
+        (ejemplos.claves() - reales.claves()).forEach {
             suscripcionRepository.olvidar(it)
             suscripcionRepository.olvidarAjuste(it)
         }
         return ejemplos.size
     }
 
-    private fun List<Gasto>.clavesDeSuscripcion(): Set<String> =
-        filter { it.suscripcion }.mapNotNull { it.textoDelComercio?.let(::claveDeConsumo) }.toSet()
+    private fun List<Gasto>.claves(): Set<String> =
+        mapNotNull { it.textoDelComercio?.let(::claveDeConsumo) }.toSet()
 }
