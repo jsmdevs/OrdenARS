@@ -16,6 +16,7 @@ import com.calvimonti.ordenars.data.local.entity.CategoriaEntity
 import com.calvimonti.ordenars.data.local.entity.CategoriaRecordadaEntity
 import com.calvimonti.ordenars.data.local.entity.ComercioEntity
 import com.calvimonti.ordenars.data.local.entity.GastoEntity
+import com.calvimonti.ordenars.data.local.entity.PagoRechazadoEntity
 import com.calvimonti.ordenars.data.local.entity.PresupuestoEntity
 import com.calvimonti.ordenars.data.local.entity.SuscripcionEntity
 import com.calvimonti.ordenars.data.repository.CATEGORIA_PRODUCTIVIDAD
@@ -23,15 +24,16 @@ import com.calvimonti.ordenars.data.repository.CATEGORIA_PRODUCTIVIDAD
 @Database(
     entities = [
         GastoEntity::class, CategoriaEntity::class, PresupuestoEntity::class, CategoriaRecordadaEntity::class,
-        ComercioEntity::class, SuscripcionEntity::class, AjusteSuscripcionEntity::class
+        ComercioEntity::class, SuscripcionEntity::class, AjusteSuscripcionEntity::class, PagoRechazadoEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // agrega gastos.moneda, gastos.comercio, categorias_recordadas y comercios
         AutoMigration(from = 2, to = 3, spec = AgregarProductividad::class), // agrega gastos.suscripcion y suscripciones
         AutoMigration(from = 3, to = 4), // agrega ajustes_suscripciones
-        AutoMigration(from = 4, to = 5) // agrega suscripciones.esSuscripcion
+        AutoMigration(from = 4, to = 5), // agrega suscripciones.esSuscripcion
+        AutoMigration(from = 5, to = 6) // agrega pagos_rechazados y el precio en ajustes_suscripciones
     ]
 )
 abstract class OrdenARSDatabase : RoomDatabase() {

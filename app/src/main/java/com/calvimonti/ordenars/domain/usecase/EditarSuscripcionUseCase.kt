@@ -13,7 +13,14 @@ import kotlinx.coroutines.flow.first
 class EditarSuscripcionUseCase @Inject constructor(
     private val suscripcionRepository: SuscripcionRepository
 ) {
-    suspend fun guardar(suscripcion: Suscripcion, inicio: LocalDate, frecuencia: Frecuencia) {
+    /** [precio] es null si no se tocó. */
+    suspend fun guardar(
+        suscripcion: Suscripcion,
+        inicio: LocalDate,
+        frecuencia: Frecuencia,
+        precio: Suscripcion.Precio? = null,
+        ahora: Long = Reloj.ahora()
+    ) {
         var ajuste = actual(suscripcion).copy(frecuencia = frecuencia)
         // Sin cambios no se fija: así sigue al primer pago si después se carga uno anterior.
         if (inicio != suscripcion.inicio) {
@@ -22,6 +29,9 @@ class EditarSuscripcionUseCase @Inject constructor(
                 // Si había vuelto a pagarla, la fecha elegida reemplaza a la de la vuelta.
                 terminada = ajuste.terminada.takeIf { suscripcion.estado == EstadoSuscripcion.TERMINADA }
             )
+        }
+        if (precio != null) {
+            ajuste = ajuste.copy(precio = AjusteSuscripcion.PrecioElegido(precio.moneda, precio.monto, fijado = ahora))
         }
         suscripcionRepository.guardarAjuste(ajuste)
     }

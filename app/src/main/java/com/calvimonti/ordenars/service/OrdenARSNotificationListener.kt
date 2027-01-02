@@ -7,11 +7,13 @@ import com.calvimonti.ordenars.data.repository.PreferenciasRepository
 import com.calvimonti.ordenars.data.repository.SuscripcionRepository
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.OrigenGasto
+import com.calvimonti.ordenars.domain.model.PagoRechazado
 import com.calvimonti.ordenars.domain.model.SIN_COMERCIO
 import com.calvimonti.ordenars.domain.model.esNombrePropio
 import com.calvimonti.ordenars.domain.usecase.CategorizarGastoUseCase
 import com.calvimonti.ordenars.domain.usecase.CategorizarTransferenciaUseCase
 import com.calvimonti.ordenars.domain.usecase.RegistrarGastoUseCase
+import com.calvimonti.ordenars.domain.usecase.RegistrarRechazoUseCase
 import com.calvimonti.ordenars.domain.usecase.VerificarAlertaPresupuestoUseCase
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -34,6 +36,7 @@ class OrdenARSNotificationListener : NotificationListenerService() {
     @Inject lateinit var categorizarGastoUseCase: CategorizarGastoUseCase
     @Inject lateinit var categorizarTransferenciaUseCase: CategorizarTransferenciaUseCase
     @Inject lateinit var registrarGastoUseCase: RegistrarGastoUseCase
+    @Inject lateinit var registrarRechazoUseCase: RegistrarRechazoUseCase
     @Inject lateinit var verificarAlertaPresupuestoUseCase: VerificarAlertaPresupuestoUseCase
     @Inject lateinit var preferenciasRepository: PreferenciasRepository
     @Inject lateinit var suscripcionRepository: SuscripcionRepository
@@ -58,8 +61,24 @@ class OrdenARSNotificationListener : NotificationListenerService() {
         if (textoCompleto.isBlank()) return
 
         // Antes de buscar el monto: un rechazo no es un gasto, ni tampoco una
-        // "compra sin monto" para avisarle al usuario.
-        if (NotificationParser.esRechazo(titulo, texto)) return
+        // "compra sin monto" para avisarle al usuario. Si es de una suscripción, se ve en ella.
+        if (NotificationParser.esRechazo(titulo, texto)) {
+            val rechazo = NotificationParser.parsearRechazo(titulo, texto) ?: return
+            scopeServicio.launch {
+                if (!preferenciasRepository.billeteraHabilitada(paquete).first()) return@launch
+                registrarRechazoUseCase(
+                    PagoRechazado(
+                        descripcion = rechazo.comercio,
+                        monto = rechazo.monto,
+                        moneda = rechazo.moneda,
+                        fecha = fechaDeAviso(sbn.packageName, sbn.postTime),
+                        nombreBilletera = nombreBilletera,
+                        textoOriginal = textoCompleto
+                    )
+                )
+            }
+            return
+        }
 
         val gastoDetectado = NotificationParser.parsearNotificacion(titulo, texto)
             ?: if (paquete == PAQUETE_ASTROPAY) {

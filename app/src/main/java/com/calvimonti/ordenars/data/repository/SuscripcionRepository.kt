@@ -2,11 +2,16 @@ package com.calvimonti.ordenars.data.repository
 
 import com.calvimonti.ordenars.data.local.dao.SuscripcionDao
 import com.calvimonti.ordenars.data.local.entity.AjusteSuscripcionEntity
+import com.calvimonti.ordenars.data.local.entity.PagoRechazadoEntity
 import com.calvimonti.ordenars.data.local.entity.SuscripcionEntity
 import com.calvimonti.ordenars.domain.model.AjusteSuscripcion
+import com.calvimonti.ordenars.domain.model.AjusteSuscripcion.PrecioElegido
 import com.calvimonti.ordenars.domain.model.Frecuencia
+import com.calvimonti.ordenars.domain.model.Moneda
+import com.calvimonti.ordenars.domain.model.PagoRechazado
 import com.calvimonti.ordenars.domain.model.claveDeConsumo
 import java.time.LocalDate
+import com.calvimonti.ordenars.ui.components.claveDeServicio
 import com.calvimonti.ordenars.ui.components.sueleSerSuscripcion
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,7 +38,8 @@ class SuscripcionRepository @Inject constructor(
         dao.obtenerTodas().map { elegidas -> elegidas.associate { it.clave to it.esSuscripcion } }
 
     suspend fun guardarAjuste(ajuste: AjusteSuscripcion) = dao.guardarAjuste(
-        AjusteSuscripcionEntity(ajuste.clave, ajuste.inicio?.toEpochDay(), ajuste.frecuencia.name, ajuste.terminada)
+        AjusteSuscripcionEntity(ajuste.clave, ajuste.inicio?.toEpochDay(), ajuste.frecuencia.name, ajuste.terminada,
+            ajuste.precio?.moneda?.name, ajuste.precio?.monto, ajuste.precio?.fijado)
     )
 
     suspend fun olvidarAjuste(clave: String) = dao.eliminarAjuste(clave)
@@ -45,7 +51,34 @@ class SuscripcionRepository @Inject constructor(
                 clave = it.clave,
                 inicio = it.inicio?.let(LocalDate::ofEpochDay),
                 frecuencia = Frecuencia.valueOf(it.frecuencia),
-                terminada = it.terminada
+                terminada = it.terminada,
+                precio = it.monedaDelPrecio?.let { moneda ->
+                    PrecioElegido(Moneda.valueOf(moneda), it.precio, it.precioFijado ?: 0)
+                }
+            )
+        }
+    }
+
+    suspend fun guardarRechazo(rechazo: PagoRechazado) = dao.guardarRechazo(
+        PagoRechazadoEntity(
+            descripcion = rechazo.descripcion,
+            monto = rechazo.monto,
+            moneda = rechazo.moneda.name,
+            fecha = rechazo.fecha,
+            nombreBilletera = rechazo.nombreBilletera,
+            textoOriginal = rechazo.textoOriginal
+        )
+    )
+
+    suspend fun eliminarRechazo(rechazo: PagoRechazado) = dao.eliminarRechazo(rechazo.id)
+
+    suspend fun eliminarRechazos() = dao.eliminarRechazos()
+
+    /** Del más nuevo al más viejo. */
+    fun obtenerRechazos(): Flow<List<PagoRechazado>> = dao.obtenerRechazos().map { rechazos ->
+        rechazos.map {
+            PagoRechazado(
+                it.id, it.descripcion, it.monto, Moneda.valueOf(it.moneda), it.fecha, it.nombreBilletera, it.textoOriginal
             )
         }
     }
@@ -56,4 +89,10 @@ class SuscripcionRepository @Inject constructor(
  * suscripción, salvo en una transferencia: el destinatario puede ser una persona.
  */
 fun Map<String, Boolean>.esSuscripcion(descripcion: String, esTransferencia: Boolean = false): Boolean =
-    this[claveDeConsumo(descripcion)] ?: (!esTransferencia && sueleSerSuscripcion(descripcion))
+    this[claveDeConsumo(descripcion)] ?: (!esTransferencia && (delMismoServicio(descripcion) ?: sueleSerSuscripcion(descripcion)))
+
+/** Lo que eligió para el mismo servicio, si otra billetera escribió distinto el comercio. */
+private fun Map<String, Boolean>.delMismoServicio(descripcion: String): Boolean? {
+    val servicio = claveDeServicio(claveDeConsumo(descripcion))
+    return entries.firstOrNull { claveDeServicio(it.key) == servicio }?.value
+}

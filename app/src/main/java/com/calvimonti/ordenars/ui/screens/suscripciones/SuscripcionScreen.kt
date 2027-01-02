@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -23,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,8 +35,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,10 +50,13 @@ import com.calvimonti.ordenars.domain.model.Comercio
 import com.calvimonti.ordenars.domain.model.EstadoSuscripcion
 import com.calvimonti.ordenars.domain.model.Frecuencia
 import com.calvimonti.ordenars.domain.model.Gasto
+import com.calvimonti.ordenars.domain.model.Moneda
+import com.calvimonti.ordenars.domain.model.PagoRechazado
 import com.calvimonti.ordenars.domain.model.Suscripcion
+import com.calvimonti.ordenars.domain.model.activa
 import com.calvimonti.ordenars.domain.model.dia
 import com.calvimonti.ordenars.domain.model.nombreDe
-import com.calvimonti.ordenars.domain.model.suscripcionesDe
+import com.calvimonti.ordenars.domain.model.representanteDe
 import com.calvimonti.ordenars.domain.model.totalPorMoneda
 import com.calvimonti.ordenars.ui.components.BotonEditar
 import com.calvimonti.ordenars.ui.components.BotonPrincipal
@@ -58,8 +68,10 @@ import com.calvimonti.ordenars.ui.components.Etiqueta
 import com.calvimonti.ordenars.ui.components.Iconos
 import com.calvimonti.ordenars.ui.components.LogoBilletera
 import com.calvimonti.ordenars.ui.components.MontoText
+import com.calvimonti.ordenars.ui.components.NOMBRES_DE_MONEDAS
 import com.calvimonti.ordenars.ui.components.SeccionTitulo
 import com.calvimonti.ordenars.ui.components.Segmentos
+import com.calvimonti.ordenars.ui.components.coloresDeCampo
 import com.calvimonti.ordenars.ui.components.cuantoFalta
 import com.calvimonti.ordenars.ui.components.fechaCorta
 import com.calvimonti.ordenars.ui.components.fechaLarga
@@ -67,6 +79,8 @@ import com.calvimonti.ordenars.ui.components.fechaPasada
 import com.calvimonti.ordenars.ui.components.formatearMonto
 import com.calvimonti.ordenars.ui.components.formatearTotales
 import com.calvimonti.ordenars.ui.components.nombreDelMes
+import com.calvimonti.ordenars.ui.screens.agregar.aNumero
+import com.calvimonti.ordenars.ui.screens.agregar.limpiarMonto
 import com.calvimonti.ordenars.ui.theme.Advertencia
 import com.calvimonti.ordenars.ui.theme.Alerta
 import com.calvimonti.ordenars.ui.theme.FondoCard
@@ -90,17 +104,17 @@ fun SuscripcionScreen(
     val comercios by viewModel.comercios.collectAsStateWithLifecycle()
     val categorias by viewModel.categorias.collectAsStateWithLifecycle()
     var editando by rememberSaveable { mutableStateOf(false) }
-    val suscripcion = suscripciones?.find { it.clave == viewModel.clave }
+    val suscripcion = suscripciones?.find { viewModel.clave in it.claves }
 
     if (editando && suscripcion != null) {
         BackHandler { editando = false }
         EditarSuscripcionScreen(
             suscripcion = suscripcion,
-            nombre = comercios.nombreDe(suscripcion.ultimoPago),
+            nombre = comercios.nombreDe(suscripcion),
             hoy = viewModel.hoy,
-            logo = { LogoDeSuscripcion(suscripcion.ultimoPago, comercios, categorias) },
-            onGuardar = { inicio, frecuencia ->
-                viewModel.guardar(suscripcion, inicio, frecuencia)
+            logo = { LogoDeSuscripcion(comercios.representanteDe(suscripcion), comercios, categorias) },
+            onGuardar = { inicio, frecuencia, precio ->
+                viewModel.guardar(suscripcion, inicio, frecuencia, precio)
                 editando = false
             },
             onTerminar = { viewModel.terminar(suscripcion, onVolver) },
@@ -150,14 +164,14 @@ private fun Detalle(
 ) {
     val pago = suscripcion.ultimoPago
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        LogoDeSuscripcion(pago, comercios, categorias, tamano = 64.dp)
+        LogoDeSuscripcion(comercios.representanteDe(suscripcion), comercios, categorias, tamano = 64.dp)
         Column(Modifier.weight(1f)) {
             MontoText(
                 formatearMonto(pago.monto, pago.moneda),
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.SemiBold
             )
-            Text(comercios.nombreDe(pago), style = MaterialTheme.typography.titleMedium, color = TextoPrimario)
+            Text(comercios.nombreDe(suscripcion), style = MaterialTheme.typography.titleMedium, color = TextoPrimario)
         }
     }
     Spacer(Modifier.height(20.dp))
@@ -174,37 +188,115 @@ private fun Detalle(
     if (pago.nombreBilletera.isNotBlank()) {
         Dato("Medio de pago", pago.nombreBilletera) { LogoBilletera(pago.nombreBilletera, 20.dp) }
     }
+    suscripcion.precioOriginal?.takeIf { it.moneda != pago.moneda || it.monto != pago.monto }?.let { precio ->
+        Dato("Precio original", precio.monto?.let { formatearMonto(it, precio.moneda) } ?: "En ${precio.moneda.nombre.lowercase()}")
+    }
     Dato("Total pagado", formatearTotales(suscripcion.pagos.totalPorMoneda()))
     suscripcion.ultimoAumento?.let {
         Dato("Último aumento", "${formatearMonto(it.diferencia, it.moneda)} en ${nombreDelMes(it.fecha, hoy)}")
     }
 
     var verTodos by rememberSaveable { mutableStateOf(false) }
-    val cantidad = suscripcion.pagos.size
+    val movimientos = (suscripcion.pagos.map { it.fecha to it } + suscripcion.rechazos.map { it.fecha to it })
+        .sortedByDescending { (fecha, _) -> fecha }
+        .map { (_, movimiento) -> movimiento }
+    val cantidad = movimientos.size
     SeccionTitulo(
         "Pagos",
         Modifier.padding(top = 12.dp),
         textoAccion = "Ver los $cantidad".takeIf { cantidad > PAGOS_A_LA_VISTA && !verTodos },
         onAccionClick = { verTodos = true }
     )
-    suscripcion.pagos.take(if (verTodos) cantidad else PAGOS_A_LA_VISTA).forEach { anterior ->
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .clickable(role = Role.Button, onClickLabel = "Ver el gasto") { onVerGasto(anterior) },
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                fechaPasada(anterior.dia(), hoy),
-                style = MaterialTheme.typography.bodyLarge,
-                color = TextoPrimario,
-                modifier = Modifier.weight(1f)
-            )
-            MontoText(formatearMonto(anterior.monto, anterior.moneda))
+    movimientos.take(if (verTodos) cantidad else PAGOS_A_LA_VISTA).forEach { movimiento ->
+        when (movimiento) {
+            is Gasto -> FilaPago(
+                fecha = fechaPasada(movimiento.dia(), hoy),
+                billetera = movimiento.nombreBilletera,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(role = Role.Button, onClickLabel = "Ver el gasto") { onVerGasto(movimiento) }
+            ) { MontoText(formatearMonto(movimiento.monto, movimiento.moneda)) }
+            is PagoRechazado -> FilaPago(
+                fecha = fechaPasada(movimiento.dia(), hoy),
+                billetera = movimiento.nombreBilletera,
+                rechazado = true
+            ) {
+                movimiento.monto?.let {
+                    Text(
+                        formatearMonto(it, movimiento.moneda),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = TextoSecundario,
+                        textDecoration = TextDecoration.LineThrough
+                    )
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun FilaPago(
+    fecha: String,
+    billetera: String,
+    modifier: Modifier = Modifier,
+    rechazado: Boolean = false,
+    monto: @Composable () -> Unit
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(fecha, style = MaterialTheme.typography.bodyLarge, color = TextoPrimario)
+            if (billetera.isNotBlank() || rechazado) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (billetera.isNotBlank()) {
+                        LogoBilletera(billetera, 16.dp)
+                        Text(billetera, style = MaterialTheme.typography.bodySmall, color = TextoSecundario)
+                    }
+                    if (rechazado) {
+                        Text(
+                            "Rechazado",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = Alerta
+                        )
+                    }
+                }
+            }
+        }
+        monto()
+    }
+}
+
+/** "AstroPay rechazó 2 intentos" */
+internal fun quienRechazo(rechazos: List<PagoRechazado>): String {
+    val billetera = rechazos.map { it.nombreBilletera }.distinct().singleOrNull()
+    return when {
+        rechazos.size == 1 -> "$billetera rechazó el pago"
+        billetera != null -> "$billetera rechazó ${rechazos.size} intentos"
+        else -> "${rechazos.size} intentos rechazados"
+    }
+}
+
+@Composable
+private fun TarjetaRechazo(suscripcion: Suscripcion, hoy: LocalDate) {
+    val rechazos = suscripcion.rechazosPendientes
+    Text("Pago rechazado", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = Alerta)
+    Text(
+        quienRechazo(rechazos),
+        style = MaterialTheme.typography.bodyLarge,
+        fontWeight = FontWeight.SemiBold,
+        color = TextoPrimario,
+        modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+    )
+    val cobro = suscripcion.proximoCobro
+    Text(
+        (if (rechazos.size == 1) "Fue " else "El último fue ") + "${cuantoFalta(rechazos.first().dia(), hoy)}. " +
+            "El cobro ${if (cobro < hoy) "era" else "es"} el ${fechaLarga(cobro, hoy)}.",
+        style = MaterialTheme.typography.bodySmall,
+        color = TextoSecundario
+    )
 }
 
 @Composable
@@ -217,6 +309,10 @@ private fun TarjetaPeriodo(suscripcion: Suscripcion, hoy: LocalDate) {
             .background(FondoCard)
             .padding(16.dp)
     ) {
+        if (estado == EstadoSuscripcion.RECHAZADA) {
+            TarjetaRechazo(suscripcion, hoy)
+            return@Column
+        }
         Text(
             if (estado == EstadoSuscripcion.AL_DIA) "Período actual" else "Último período pagado",
             style = MaterialTheme.typography.bodySmall,
@@ -305,7 +401,7 @@ private fun EditarSuscripcionScreen(
     nombre: String,
     hoy: LocalDate,
     logo: @Composable () -> Unit,
-    onGuardar: (LocalDate, Frecuencia) -> Unit,
+    onGuardar: (LocalDate, Frecuencia, Suscripcion.Precio?) -> Unit,
     onTerminar: () -> Unit,
     onReactivar: () -> Unit,
     onVolver: () -> Unit,
@@ -313,6 +409,10 @@ private fun EditarSuscripcionScreen(
 ) {
     var inicio by rememberSaveable { mutableStateOf(suscripcion.inicio) }
     var frecuencia by rememberSaveable { mutableStateOf(suscripcion.frecuencia) }
+    val precioActual = suscripcion.precioOriginal
+    val montoActual = precioActual?.monto?.let(::montoParaEditar).orEmpty()
+    var moneda by rememberSaveable { mutableStateOf(precioActual?.moneda ?: Moneda.ARS) }
+    var monto by rememberSaveable { mutableStateOf(montoActual) }
     var eligiendoFecha by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
@@ -322,11 +422,16 @@ private fun EditarSuscripcionScreen(
         bottomBar = {
             BotonPrincipal(
                 texto = "Guardar cambios",
-                onClick = { onGuardar(inicio, frecuencia) },
+                onClick = {
+                    val cambio = moneda != (precioActual?.moneda ?: Moneda.ARS) || monto != montoActual
+                    val elegido = Suscripcion.Precio(moneda, monto.aNumero()?.takeIf { moneda != Moneda.ARS && it > 0 })
+                    onGuardar(inicio, frecuencia, elegido.takeIf { cambio })
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(FondoPrincipal)
                     .navigationBarsPadding()
+                    .imePadding()
                     .padding(horizontal = 24.dp, vertical = 12.dp)
             )
         }
@@ -375,6 +480,33 @@ private fun EditarSuscripcionScreen(
             Segmentos(FRECUENCIAS, frecuencia, onElegir = { frecuencia = it })
             Spacer(Modifier.height(24.dp))
 
+            Etiqueta("El precio está en", Modifier.padding(bottom = 8.dp))
+            Segmentos(NOMBRES_DE_MONEDAS, moneda, onElegir = {
+                if (it != moneda) monto = if (it == precioActual?.moneda) montoActual else ""
+                moneda = it
+            })
+            if (moneda != Moneda.ARS) {
+                Spacer(Modifier.height(24.dp))
+                Etiqueta("Precio original (opcional)", Modifier.padding(bottom = 8.dp))
+                TextField(
+                    value = monto,
+                    onValueChange = { monto = limpiarMonto(it) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = "Precio original en ${moneda.nombre.lowercase()}" },
+                    prefix = { Text("${moneda.simbolo} ", color = TextoSecundario) },
+                    shape = RoundedCornerShape(14.dp),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    colors = coloresDeCampo()
+                )
+                Aclaracion(
+                    "Si la pagás en pesos, las subas ${if (moneda == Moneda.USD) "del dólar" else "del euro"} no se " +
+                        "cuentan como aumento."
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+
             VistaPrevia(suscripcion, inicio, frecuencia, hoy)
             Spacer(Modifier.height(20.dp))
 
@@ -401,12 +533,15 @@ private fun EditarSuscripcionScreen(
     }
 }
 
+/** Como lo escribiría el usuario: "20" o "19,99". */
+private fun montoParaEditar(monto: Double): String =
+    limpiarMonto(java.math.BigDecimal.valueOf(monto).stripTrailingZeros().toPlainString())
+
 /** Cómo quedaría con lo elegido, antes de guardar. */
 @Composable
 private fun VistaPrevia(suscripcion: Suscripcion, inicio: LocalDate, frecuencia: Frecuencia, hoy: LocalDate) {
-    val ajuste = AjusteSuscripcion(suscripcion.clave, inicio, frecuencia)
-    val futura = suscripcionesDe(suscripcion.pagos, mapOf(ajuste.clave to ajuste), hoy).first()
-    val alDia = futura.estado == EstadoSuscripcion.AL_DIA
+    val futura = suscripcion.con(AjusteSuscripcion(suscripcion.clave, inicio, frecuencia), hoy)
+    val alDia = futura.activa
     Column(
         modifier = Modifier
             .fillMaxWidth()

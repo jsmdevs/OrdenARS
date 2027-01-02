@@ -42,6 +42,7 @@ class EjemplosViewModel @Inject constructor(
                 // Así un aviso simulado de Netflix entra como suscripción.
                 (ejemplos.gastos.filter { it.suscripcion }.claves() - reales).forEach { suscripcionRepository.recordar(it) }
                 ejemplos.ajustes.filter { it.clave !in reales }.forEach { suscripcionRepository.guardarAjuste(it) }
+                ejemplos.rechazos.forEach { suscripcionRepository.guardarRechazo(it) }
             }
             _mensaje.value = "Se cargaron ${ejemplos.gastos.size} consumos de ejemplo"
         }
@@ -63,6 +64,8 @@ class EjemplosViewModel @Inject constructor(
     private suspend fun borrarEjemplos(): Int {
         val (ejemplos, reales) = gastoRepository.obtenerTodos().first().partition { it.textoOriginal == MARCA_DE_EJEMPLO }
         ejemplos.forEach { gastoRepository.eliminar(it) }
+        suscripcionRepository.obtenerRechazos().first().filter { it.textoOriginal == MARCA_DE_EJEMPLO }
+            .forEach { suscripcionRepository.eliminarRechazo(it) }
         // También lo que se haya probado a cambiar en ellos, salvo que haya un gasto real del mismo comercio.
         (ejemplos.claves() - reales.claves()).forEach {
             suscripcionRepository.olvidar(it)

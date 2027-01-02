@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.calvimonti.ordenars.data.copia.escribirCsv
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PreferenciasRepository
+import com.calvimonti.ordenars.data.repository.SuscripcionRepository
 import com.calvimonti.ordenars.domain.model.ArchivoInvalidoException
 import com.calvimonti.ordenars.domain.model.Tema
 import com.calvimonti.ordenars.domain.usecase.CopiaSeguridadUseCase
@@ -33,6 +34,7 @@ import kotlinx.coroutines.withContext
 class ConfiguracionViewModel @Inject constructor(
     @ApplicationContext private val contexto: Context,
     private val gastoRepository: GastoRepository,
+    private val suscripcionRepository: SuscripcionRepository,
     private val preferenciasRepository: PreferenciasRepository,
     private val copiaSeguridadUseCase: CopiaSeguridadUseCase
 ) : ViewModel() {
@@ -141,6 +143,7 @@ class ConfiguracionViewModel @Inject constructor(
     fun limpiarHistorial() {
         viewModelScope.launch {
             gastoRepository.eliminarTodos()
+            suscripcionRepository.eliminarRechazos()
             // Sin gastos, los marcadores de alertas ya disparadas no tienen
             // sentido — se limpian para que arranquen de cero.
             preferenciasRepository.limpiarAlertasPresupuestoDisparadas()

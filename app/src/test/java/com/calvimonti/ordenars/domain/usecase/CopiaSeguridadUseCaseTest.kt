@@ -10,6 +10,7 @@ import com.calvimonti.ordenars.data.repository.PreferenciasRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
 import com.calvimonti.ordenars.data.repository.SuscripcionRepository
 import com.calvimonti.ordenars.domain.model.AjusteSuscripcion
+import com.calvimonti.ordenars.domain.model.AjusteSuscripcion.PrecioElegido
 import com.calvimonti.ordenars.domain.model.ArchivoInvalidoException
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Comercio
@@ -17,6 +18,7 @@ import com.calvimonti.ordenars.domain.model.Frecuencia
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
+import com.calvimonti.ordenars.domain.model.PagoRechazado
 import com.calvimonti.ordenars.domain.model.Presupuesto
 import com.calvimonti.ordenars.domain.model.SIN_COMERCIO
 import com.calvimonti.ordenars.domain.model.Tema
@@ -78,6 +80,7 @@ class CopiaSeguridadUseCaseTest {
         suscripciones.recordar("Ana Perez")
         suscripciones.recordar("NETFLIX.COM", esSuscripcion = false)
         AJUSTES.forEach { suscripciones.guardarAjuste(it) }
+        RECHAZOS.forEach { suscripciones.guardarRechazo(it) }
         preferencias.setNombrePropio("Martín Gómez")
         preferencias.setBilleteraHabilitada("com.brubank", false)
         preferencias.setTema(Tema.OSCURO)
@@ -102,6 +105,8 @@ class CopiaSeguridadUseCaseTest {
         assertTrue(nuevo.suscripciones.esSuscripcion("ANA PEREZ"))
         assertFalse(nuevo.suscripciones.esSuscripcion("NETFLIX.COM"))
         assertEquals(AJUSTES, nuevo.suscripciones.obtenerAjustes().first().values.toList())
+        nuevo.copia.importar(viejo.copia.exportar()) // no los repite
+        assertEquals(RECHAZOS, nuevo.suscripciones.obtenerRechazos().first().map { it.copy(id = 0) })
         assertEquals("Martín Gómez", nuevo.preferencias.nombrePropio().first())
         assertEquals(setOf("com.brubank"), nuevo.preferencias.billeterasDeshabilitadas().first())
         assertEquals(Tema.OSCURO, nuevo.preferencias.tema().first())
@@ -123,7 +128,7 @@ class CopiaSeguridadUseCaseTest {
     fun `una copia de antes de las suscripciones trae todo como compra unica`() = runTest {
         val copia = telefonoConDatos().copia.exportar()
             .replace(Regex(",?\\s*\"suscripcion\": (true|false)"), "")
-            .replace(Regex(",?\\s*\"(suscripciones|comprasUnicas|ajustesDeSuscripciones)\": \\[[^]]*]"), "").replace(Regex("\\{\\s*,"), "{")
+            .replace(Regex(",?\\s*\"(suscripciones|comprasUnicas|ajustesDeSuscripciones|pagosRechazados)\": \\[[^]]*]"), "").replace(Regex("\\{\\s*,"), "{")
         assertTrue(copia, "suscripcion" !in copia.lowercase())
         val telefono = Telefono()
         assertEquals(Resultado(importados = 2, repetidos = 0), telefono.copia.importar(copia))
@@ -228,9 +233,15 @@ class CopiaSeguridadUseCaseTest {
 
     private companion object {
         val LOGO = byteArrayOf(1, 2, 3, 4)
+        val RECHAZOS = listOf(
+            PagoRechazado(descripcion = "NETFLIX", monto = 9000.0, moneda = Moneda.ARS, fecha = 20, nombreBilletera = "AstroPay"),
+            PagoRechazado(descripcion = "NUBE", monto = null, moneda = Moneda.ARS, fecha = 10, nombreBilletera = "Galicia", textoOriginal = "x")
+        )
         val AJUSTES = listOf(
             AjusteSuscripcion("ana perez", LocalDate.of(2026, 8, 8), Frecuencia.ANUAL, terminada = 5L),
-            AjusteSuscripcion("cafe el nandu")
+            AjusteSuscripcion("cafe el nandu"),
+            AjusteSuscripcion("gym", precio = PrecioElegido(Moneda.USD, 20.0, fijado = 7L)),
+            AjusteSuscripcion("nube", precio = PrecioElegido(Moneda.EUR, null, fijado = 8L))
         )
     }
 }

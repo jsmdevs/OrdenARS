@@ -225,6 +225,25 @@ class NotificationParserTest {
     }
 
     @Test
+    fun `un rechazo dice el comercio y, si esta, el monto`() {
+        listOf(
+            // El único texto real, sin el comercio original.
+            ("" to "Tu compra de 2.0 EUR en NETFLIX fue rechazada") to RechazoDetectado("NETFLIX", 2.0, Moneda.EUR),
+            ("Mercado Pago" to "Tu banco rechazó el pago de \$2.000 en Spotify.") to RechazoDetectado("Spotify", 2000.0, Moneda.ARS),
+            ("Rechazo por fondos insuficientes" to "Tu compra de 2.0 EUR en TIENDA* ENE.2026 fue rechazada.") to
+                RechazoDetectado("TIENDA* ENE.2026", 2.0, Moneda.EUR),
+            ("Pago rechazado" to "Tu pago a Netflix fue rechazado por fondos insuficientes") to
+                RechazoDetectado("Netflix", null, Moneda.ARS),
+            ("Pago en Google One rechazado" to "") to RechazoDetectado("Google One", null, Moneda.ARS),
+            ("Compraste en Farmacity" to "La compra fue rechazada") to RechazoDetectado("Farmacity", null, Moneda.ARS),
+            ("Pago rechazado" to "Tu pago de \$500 no se hizo") to null,
+            ("EL BANCO RECHAZÓ TU COMPRA" to "") to null
+        ).forEach { (aviso, esperado) ->
+            assertEquals("$aviso", esperado, NotificationParser.parsearRechazo(aviso.first, aviso.second))
+        }
+    }
+
+    @Test
     fun `los pagos aprobados no cuentan como rechazo`() {
         listOf(
             "Pagaste \$1.500 en Rappi" to "Con tu tarjeta Personal Pay",

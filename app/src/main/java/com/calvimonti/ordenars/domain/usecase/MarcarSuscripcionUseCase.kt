@@ -1,10 +1,12 @@
 package com.calvimonti.ordenars.domain.usecase
 
+import com.calvimonti.ordenars.data.repository.ComercioRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.SuscripcionRepository
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.claveDeConsumo
 import com.calvimonti.ordenars.domain.model.textoDelComercio
+import com.calvimonti.ordenars.ui.components.claveDeServicio
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 
@@ -14,14 +16,21 @@ import kotlinx.coroutines.flow.first
  */
 class MarcarSuscripcionUseCase @Inject constructor(
     private val gastoRepository: GastoRepository,
-    private val suscripcionRepository: SuscripcionRepository
+    private val suscripcionRepository: SuscripcionRepository,
+    private val comercioRepository: ComercioRepository
 ) {
     suspend operator fun invoke(gasto: Gasto, suscripcion: Boolean, todos: Boolean) {
         val comercio = gasto.textoDelComercio
         val cambian = if (todos && comercio != null) {
-            suscripcionRepository.recordar(comercio, suscripcion)
-            val clave = claveDeConsumo(comercio)
-            gastoRepository.obtenerTodos().first().filter { it.textoDelComercio?.let(::claveDeConsumo) == clave }
+            val comercios = comercioRepository.obtenerTodos().first()
+            fun servicioDe(texto: String) = claveDeServicio(claveDeConsumo(texto), comercios)
+            val servicio = servicioDe(comercio)
+            val delServicio = gastoRepository.obtenerTodos().first()
+                .filter { otro -> otro.textoDelComercio?.let(::servicioDe) == servicio }
+            // Una por cada forma en que las billeteras lo escribieron.
+            (delServicio.mapNotNull { it.textoDelComercio } + comercio).distinctBy(::claveDeConsumo)
+                .forEach { suscripcionRepository.recordar(it, suscripcion) }
+            delServicio
         } else {
             listOf(gasto)
         }

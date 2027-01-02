@@ -1,9 +1,11 @@
 package com.calvimonti.ordenars.domain.model
 
+import com.calvimonti.ordenars.data.repository.ComercioRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.SuscripcionRepository
 import com.calvimonti.ordenars.domain.usecase.MarcarSuscripcionUseCase
 import com.calvimonti.ordenars.domain.usecase.ObtenerPosiblesSuscripcionesUseCase
+import com.calvimonti.ordenars.fakes.FakeComercioDao
 import com.calvimonti.ordenars.fakes.FakeGastoDao
 import com.calvimonti.ordenars.fakes.FakeSuscripcionDao
 import com.calvimonti.ordenars.ui.screens.suscripciones.cobrosDe
@@ -74,14 +76,15 @@ class PosibleSuscripcionTest {
     fun `la respuesta vale para todos los pagos y no se vuelve a preguntar`() = runTest {
         val gastos = GastoRepository(FakeGastoDao())
         val suscripciones = SuscripcionRepository(FakeSuscripcionDao())
-        val posibles = ObtenerPosiblesSuscripcionesUseCase(gastos, suscripciones)
-        val marcar = MarcarSuscripcionUseCase(gastos, suscripciones)
+        val comercios = ComercioRepository(FakeComercioDao())
+        val posibles = ObtenerPosiblesSuscripcionesUseCase(gastos, suscripciones, comercios)
+        val marcar = MarcarSuscripcionUseCase(gastos, suscripciones, comercios)
         val ayer = LocalDate.now().minusDays(1)
         listOf("GIMNASIO", "CLUB", "Ana Perez").forEach { comercio ->
             val categoria = if (comercio == "Ana Perez") "Transferencias" else "Salud"
             listOf(ayer, ayer.minusMonths(1)).forEach { gastos.insertar(pago(it, comercio = comercio, categoria = categoria)) }
         }
-        val (gimnasio, club) = listOf("gimnasio", "club").map { clave -> posibles().first().single { it.clave == clave } }
+        val (gimnasio, club) = listOf("gimnasio", "club").map { clave -> posibles().first().single { it.servicio == clave } }
         assertEquals("sin la transferencia", 2, posibles().first().size)
 
         marcar(gimnasio.ultimo, suscripcion = true, todos = true)

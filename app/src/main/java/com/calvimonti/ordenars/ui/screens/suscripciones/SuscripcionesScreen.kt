@@ -41,11 +41,14 @@ import com.calvimonti.ordenars.domain.model.Comercio
 import com.calvimonti.ordenars.domain.model.EstadoSuscripcion
 import com.calvimonti.ordenars.domain.model.Frecuencia
 import com.calvimonti.ordenars.domain.model.Gasto
+import com.calvimonti.ordenars.domain.model.PagoRechazado
 import com.calvimonti.ordenars.domain.model.PosibleSuscripcion
 import com.calvimonti.ordenars.domain.model.Suscripcion
+import com.calvimonti.ordenars.domain.model.activa
 import com.calvimonti.ordenars.domain.model.de
 import com.calvimonti.ordenars.domain.model.dia
 import com.calvimonti.ordenars.domain.model.nombreDe
+import com.calvimonti.ordenars.domain.model.representanteDe
 import com.calvimonti.ordenars.domain.model.totalPorMes
 import com.calvimonti.ordenars.ui.components.EncabezadoPantalla
 import com.calvimonti.ordenars.ui.components.IconoDeGasto
@@ -59,6 +62,7 @@ import com.calvimonti.ordenars.ui.components.fechaPasada
 import com.calvimonti.ordenars.ui.components.formatearMonto
 import com.calvimonti.ordenars.ui.components.logoIncluidoDe
 import com.calvimonti.ordenars.ui.theme.Advertencia
+import com.calvimonti.ordenars.ui.theme.Alerta
 import com.calvimonti.ordenars.ui.theme.FondoCard
 import com.calvimonti.ordenars.ui.theme.FondoPrincipal
 import com.calvimonti.ordenars.ui.theme.Primario
@@ -104,8 +108,9 @@ fun SuscripcionesScreen(
                 item {
                     Column(Modifier.padding(bottom = 20.dp)) {
                         TotalPorMoneda("Por mes", suscripciones.totalPorMes())
+                        val activas = suscripciones.count { it.activa }
                         Text(
-                            if (alDia.size == 1) "1 activa" else "${alDia.size} activas",
+                            if (activas == 1) "1 activa" else "$activas activas",
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextoSecundario,
                             modifier = Modifier.padding(top = 4.dp)
@@ -114,21 +119,25 @@ fun SuscripcionesScreen(
                 }
             }
 
-            items(posibles, key = { "posible-${it.clave}" }) { posible ->
-                PreguntaSuscripcion(
-                    posible, comercios, categorias, hoy,
-                    onResponder = { viewModel.responder(posible, it) },
-                    modifier = Modifier.padding(bottom = 20.dp)
-                )
-            }
-
             fun grupo(titulo: String, lista: List<Suscripcion>, aclaracion: String? = null) {
                 if (lista.isEmpty()) return
                 item { SeccionTitulo(titulo, Modifier.padding(top = 4.dp)) }
                 items(lista, key = { it.clave }) { suscripcion ->
                     FilaSuscripcion(suscripcion, comercios, categorias, hoy) { onVerSuscripcion(suscripcion.clave) }
                 }
-                if (aclaracion != null) item { Aclaracion(aclaracion) }
+                if (aclaracion != null) item { Aclaracion(aclaracion, Modifier.padding(bottom = 12.dp)) }
+            }
+            grupo(
+                "Pago rechazado",
+                porEstado[EstadoSuscripcion.RECHAZADA].orEmpty(),
+                "Revisá el medio de pago. Cuando el cobro entre, el aviso se va solo."
+            )
+            items(posibles, key = { "posible-${it.servicio}" }) { posible ->
+                PreguntaSuscripcion(
+                    posible, comercios, categorias, hoy,
+                    onResponder = { viewModel.responder(posible, it) },
+                    modifier = Modifier.padding(bottom = 20.dp)
+                )
             }
             grupo("Próximos cobros", alDia)
             grupo(
@@ -167,10 +176,10 @@ private fun FilaSuscripcion(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        LogoDeSuscripcion(suscripcion.ultimoPago, comercios, categorias)
+        LogoDeSuscripcion(comercios.representanteDe(suscripcion), comercios, categorias)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                comercios.nombreDe(suscripcion.ultimoPago),
+                comercios.nombreDe(suscripcion),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
                 color = TextoPrimario,
@@ -180,6 +189,7 @@ private fun FilaSuscripcion(
             val proximo = suscripcion.proximoCobro
             val (texto, color) = when (suscripcion.estado) {
                 EstadoSuscripcion.AL_DIA -> "${fechaCorta(proximo, hoy)} · ${cuantoFalta(proximo, hoy)}" to TextoSecundario
+                EstadoSuscripcion.RECHAZADA -> intentos(suscripcion.rechazosPendientes, hoy) to Alerta
                 EstadoSuscripcion.SIN_COBRO -> "Se esperaba el ${fechaCorta(proximo, hoy)}" to Advertencia
                 EstadoSuscripcion.TERMINADA ->
                     "Último pago: ${fechaCorta(suscripcion.ultimoPago.dia(), hoy)}" to TextoSecundario
@@ -195,6 +205,12 @@ private fun FilaSuscripcion(
             )
         }
     }
+}
+
+/** "2 intentos · último ayer" */
+internal fun intentos(rechazos: List<PagoRechazado>, hoy: LocalDate): String {
+    val ultimo = cuantoFalta(rechazos.first().dia(), hoy)
+    return if (rechazos.size == 1) "1 intento · $ultimo" else "${rechazos.size} intentos · último $ultimo"
 }
 
 internal fun nombreDe(frecuencia: Frecuencia): String = when (frecuencia) {
@@ -279,7 +295,7 @@ private fun BotonRespuesta(texto: String, fondo: Color, color: Color, modifier: 
     }
 }
 
-/** El acceso desde Inicio: los logos de las próximas y cuándo se cobra la primera, o si hay algo para contestar. */
+/** El acceso desde Inicio: los logos de las próximas y cuándo se cobra la primera, un pago rechazado o algo para contestar. */
 @Composable
 internal fun BloqueSuscripciones(
     suscripciones: List<Suscripcion>,
@@ -290,7 +306,7 @@ internal fun BloqueSuscripciones(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Las que están al día van primero: el aviso de un cobro que no llegó no tapa al próximo.
+    // Primero las rechazadas, que hay que mirar. El aviso de un cobro que no llegó no tapa al próximo.
     val visibles = suscripciones.filter { it.estado != EstadoSuscripcion.TERMINADA }.sortedBy { it.estado }
     val primera = visibles.firstOrNull()
     if (primera == null && cantidadDePosibles == 0) return
@@ -314,7 +330,7 @@ internal fun BloqueSuscripciones(
                         .background(FondoCard)
                         .padding(2.5.dp)
                 ) {
-                    LogoDeSuscripcion(suscripcion.ultimoPago, comercios, categorias, tamano = 34.dp, fondo = FondoPrincipal)
+                    LogoDeSuscripcion(comercios.representanteDe(suscripcion), comercios, categorias, tamano = 34.dp, fondo = FondoPrincipal)
                 }
             }
         }
@@ -325,10 +341,13 @@ internal fun BloqueSuscripciones(
                 fontWeight = FontWeight.Medium,
                 color = TextoPrimario
             )
+            val rechazadas = visibles.count { it.estado == EstadoSuscripcion.RECHAZADA }
             val detalle = when {
+                primera != null && rechazadas == 1 -> "${comercios.nombreDe(primera)}, pago rechazado"
+                rechazadas > 1 -> "$rechazadas pagos rechazados"
                 cantidadDePosibles == 1 -> "1 posible suscripción"
                 primera == null || cantidadDePosibles > 1 -> "$cantidadDePosibles posibles suscripciones"
-                else -> comercios.nombreDe(primera.ultimoPago) + when (primera.estado) {
+                else -> comercios.nombreDe(primera) + when (primera.estado) {
                     EstadoSuscripcion.AL_DIA -> ", ${cuantoFalta(primera.proximoCobro, hoy)}"
                     else -> ", sin cobro en la fecha"
                 }
@@ -336,7 +355,8 @@ internal fun BloqueSuscripciones(
             Text(
                 detalle,
                 style = MaterialTheme.typography.bodySmall,
-                color = TextoSecundario,
+                fontWeight = if (rechazadas > 0) FontWeight.Medium else null,
+                color = if (rechazadas > 0) Alerta else TextoSecundario,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )

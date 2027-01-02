@@ -1,9 +1,12 @@
 package com.calvimonti.ordenars.domain.model
 
+import com.calvimonti.ordenars.data.repository.ComercioRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.SuscripcionRepository
 import com.calvimonti.ordenars.domain.usecase.EditarSuscripcionUseCase
 import com.calvimonti.ordenars.domain.usecase.ObtenerSuscripcionesUseCase
+import com.calvimonti.ordenars.domain.usecase.RegistrarRechazoUseCase
+import com.calvimonti.ordenars.fakes.FakeComercioDao
 import com.calvimonti.ordenars.fakes.FakeGastoDao
 import com.calvimonti.ordenars.fakes.FakeSuscripcionDao
 import java.time.LocalDate
@@ -144,10 +147,106 @@ class SuscripcionTest {
         assertNull(aumento(pago("2027-01-08"), pago("2026-12-08", 9.0, moneda = Moneda.USD)))
     }
 
+    @Test
+    fun `cambiar de billetera no parte la suscripcion aunque escriba distinto el comercio`() {
+        fun armar(comercios: Map<String, Comercio>, ajustes: Map<String, AjusteSuscripcion>, vararg pagos: Gasto) =
+            suscripcionesDe(pagos.toList(), ajustes, hoy, comercios = comercios)
+        val ajuste = AjusteSuscripcion("spotify", inicio = dia("2026-12-18"))
+        val spotify = armar(
+            emptyMap(), mapOf("spotify" to ajuste),
+            pago("2026-12-20", comercio = "SPOTIFY"), pago("2027-01-20", comercio = "DLO*SPOTIFY")
+        ).single()
+        assertEquals("spotify" to setOf("spotify", "dlo spotify"), spotify.clave to spotify.claves)
+        assertEquals(dia("2027-02-18") to 2, spotify.proximoCobro to spotify.pagos.size)
+        assertEquals(mapOf(Moneda.ARS to 9000.0), listOf(spotify).totalPorMes())
+
+        assertEquals("Spotify", emptyMap<String, Comercio>().nombreDe(spotify))
+        assertEquals("Mi música", mapOf("dlo spotify" to Comercio("dlo spotify", "Mi música")).nombreDe(spotify))
+
+        // Los que la app no conoce se unen por el nombre que puso el usuario.
+        val gym = arrayOf(pago("2026-12-20", comercio = "MI GYM"), pago("2027-01-20", comercio = "MERPAGO GYM 33"))
+        assertEquals(2, armar(emptyMap(), emptyMap(), *gym).size)
+        val nombres = listOf("mi gym", "merpago gym 33").associateWith { Comercio(it, "El gimnasio") }
+        assertEquals(1, armar(nombres, emptyMap(), *gym).size)
+
+        // Google Play cobra apps distintas: no son la misma suscripción.
+        val apps = arrayOf(pago("2027-01-20", comercio = "GOOGLE PLAY JUEGO"), pago("2027-01-21", comercio = "GOOGLE PLAY DIARIO"))
+        assertEquals(2, armar(emptyMap(), emptyMap(), *apps).size)
+    }
+
+    private fun rechazo(fecha: String) = PagoRechazado(
+        descripcion = "NETFLIX", monto = 9000.0, moneda = Moneda.ARS, fecha = dia(fecha).aLas(9), nombreBilletera = "AstroPay"
+    )
+
+    private fun conRechazos(pagos: List<String>, vararg rechazos: String, hoy: String = "2027-01-28", terminada: String? = null) =
+        suscripcionesDe(
+            pagos.map { pago(it) }, mapOf("netflix" to AjusteSuscripcion("netflix", terminada = terminada?.let { dia(it).aLas() })),
+            dia(hoy), rechazos = rechazos.map(::rechazo)
+        ).single()
+
+    @Test
+    fun `un pago rechazado avisa hasta que entra, sin sumar ni correr el periodo`() {
+        val rechazada = conRechazos(listOf("2026-12-26"), "2027-01-26", "2027-01-27")
+        assertEquals(EstadoSuscripcion.RECHAZADA, rechazada.estado)
+        assertEquals(dia("2027-01-27"), rechazada.rechazosPendientes.first().dia())
+        assertEquals(dia("2027-01-26") to 1, rechazada.proximoCobro to rechazada.pagos.size)
+        assertEquals(mapOf(Moneda.ARS to 9000.0), listOf(rechazada).totalPorMes())
+
+        val pagada = conRechazos(listOf("2026-12-26", "2027-01-28"), "2027-01-26", "2027-01-27")
+        assertEquals(EstadoSuscripcion.AL_DIA to 0, pagada.estado to pagada.rechazosPendientes.size)
+        assertEquals(periodo("2027-01-26", "2027-02-25") to 2, pagada.periodo to pagada.rechazos.size)
+    }
+
+    @Test
+    fun `un rechazo no avisa para siempre, ni si el periodo ya esta pago o la dejo`() {
+        val pagos = listOf("2026-12-26")
+        assertEquals(EstadoSuscripcion.RECHAZADA, conRechazos(pagos, "2027-01-26", hoy = "2027-02-25").estado)
+        assertEquals(EstadoSuscripcion.SIN_COBRO, conRechazos(pagos, "2027-01-26", hoy = "2027-02-26").estado)
+        assertEquals(EstadoSuscripcion.AL_DIA, conRechazos(pagos, "2026-12-26", hoy = "2026-12-28").estado)
+        assertEquals(EstadoSuscripcion.TERMINADA, conRechazos(pagos, "2027-01-26", terminada = "2027-01-10").estado)
+        assertEquals(EstadoSuscripcion.AL_DIA, conRechazos(pagos, "2027-01-26", hoy = "2027-01-20").estado) // no llegó
+    }
+
+    private fun chatGpt(vararg pagos: Gasto, precio: AjusteSuscripcion.PrecioElegido? = null) = suscripcionesDe(
+        pagos.toList(), mapOf("chatgpt" to AjusteSuscripcion("chatgpt", precio = precio)), dia("2027-04-30")
+    ).single()
+    private fun enPesos(fecha: String, monto: Double) = pago(fecha, monto, "ChatGPT")
+    private fun enDolares(fecha: String, monto: Double) = pago(fecha, monto, "ChatGPT", Moneda.USD)
+
+    @Test
+    fun `con un precio en dolares, pagar mas pesos no es un aumento`() {
+        val pagos = arrayOf(enDolares("2026-12-12", 20.0), enPesos("2027-01-12", 30_000.0), enPesos("2027-02-12", 31_500.0))
+        assertEquals(Suscripcion.Precio(Moneda.USD, 20.0) to null, chatGpt(*pagos).let { it.precioOriginal to it.ultimoAumento })
+        val subio = chatGpt(*pagos, enDolares("2027-03-12", 22.0))
+        assertEquals(Suscripcion.Precio(Moneda.USD, 22.0), subio.precioOriginal)
+        assertEquals(Suscripcion.Aumento(2.0, Moneda.USD, dia("2027-03-12")), subio.ultimoAumento)
+    }
+
+    @Test
+    fun `el precio que carga el usuario vale hasta el proximo cobro en otra moneda`() {
+        val pesos = arrayOf(enPesos("2027-01-12", 30_000.0), enPesos("2027-02-12", 31_500.0))
+        assertNull(chatGpt(*pesos).precioOriginal)
+        assertEquals(1500.0, chatGpt(*pesos).ultimoAumento!!.diferencia, 0.0)
+
+        val elegido = AjusteSuscripcion.PrecioElegido(Moneda.USD, 20.0, fijado = dia("2027-02-20").aLas())
+        val cargado = chatGpt(*pesos, precio = elegido)
+        assertEquals(Suscripcion.Precio(Moneda.USD, 20.0) to null, cargado.precioOriginal to cargado.ultimoAumento)
+        assertEquals(Suscripcion.Precio(Moneda.USD, null), chatGpt(*pesos, precio = elegido.copy(monto = null)).precioOriginal)
+
+        val cobrado = chatGpt(*pesos, enDolares("2027-03-12", 22.0), precio = elegido)
+        assertEquals(Suscripcion.Precio(Moneda.USD, 22.0), cobrado.precioOriginal)
+        assertEquals(Suscripcion.Aumento(2.0, Moneda.USD, dia("2027-03-12")), cobrado.ultimoAumento)
+
+        // Elegir pesos también vale, aunque antes haya habido un cobro en dólares.
+        val enPesosElegido = elegido.copy(moneda = Moneda.ARS, monto = null)
+        assertNull(chatGpt(enDolares("2026-12-12", 20.0), *pesos, precio = enPesosElegido).precioOriginal)
+    }
+
     private val gastos = GastoRepository(FakeGastoDao())
     private val repositorio = SuscripcionRepository(FakeSuscripcionDao())
     private val editar = EditarSuscripcionUseCase(repositorio)
-    private val obtener = ObtenerSuscripcionesUseCase(gastos, repositorio)
+    private val comercios = ComercioRepository(FakeComercioDao())
+    private val obtener = ObtenerSuscripcionesUseCase(gastos, repositorio, comercios)
     private suspend fun actual() = obtener().first().single()
 
     @Test
@@ -158,6 +257,22 @@ class SuscripcionTest {
         assertEquals(dia("2026-05-20") to Frecuencia.ANUAL, actual().let { it.inicio to it.frecuencia })
         editar.guardar(actual(), dia("2026-05-01"), Frecuencia.MENSUAL)
         assertEquals(dia("2026-05-01") to Frecuencia.MENSUAL, actual().let { it.inicio to it.frecuencia })
+    }
+
+    @Test
+    fun `solo se guardan los rechazos de una suscripcion, y un aviso repetido una vez`() = runTest {
+        val registrar = RegistrarRechazoUseCase(gastos, repositorio, comercios)
+        val netflix = rechazo("2026-06-08") // conocido, aunque todavía no haya pagos
+        registrar(netflix)
+        registrar(netflix.copy(fecha = netflix.fecha + 5_000)) // la billetera actualizó el aviso
+        registrar(netflix.copy(fecha = netflix.fecha + 3_600_000))
+        registrar(netflix.copy(descripcion = "KIOSCO"))
+        gastos.insertar(pago("2026-05-08", comercio = "GIMNASIO"))
+        registrar(netflix.copy(descripcion = "GIMNASIO"))
+        assertEquals(
+            listOf("GIMNASIO", "NETFLIX", "NETFLIX"),
+            repositorio.obtenerRechazos().first().map { it.descripcion }.sorted()
+        )
     }
 
     @Test

@@ -12,6 +12,7 @@ data class CopiaSeguridad(
     /** Las de los que el usuario marcó como compra única. */
     val comprasUnicas: Set<String> = emptySet(),
     val ajustesDeSuscripciones: List<AjusteSuscripcion> = emptyList(),
+    val rechazos: List<PagoRechazado> = emptyList(),
     /** null si el archivo no trae configuración (un CSV): no hay que tocar la actual. */
     val configuracion: Configuracion? = null
 ) {

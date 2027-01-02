@@ -157,4 +157,4 @@ internal fun limpiarMonto(crudo: String): String {
     return "${entero.ifEmpty { "0" }},$decimales"
 }
 
-private fun String.aNumero(): Double? = replace(',', '.').toDoubleOrNull()
+internal fun String.aNumero(): Double? = replace(',', '.').toDoubleOrNull()

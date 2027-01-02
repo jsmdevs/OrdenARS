@@ -15,6 +15,7 @@ import com.calvimonti.ordenars.data.local.entity.CategoriaRecordadaEntity
 import com.calvimonti.ordenars.data.local.entity.ComercioEntity
 import com.calvimonti.ordenars.data.local.entity.GastoEntity
 import com.calvimonti.ordenars.data.local.entity.PresupuestoEntity
+import com.calvimonti.ordenars.data.local.entity.PagoRechazadoEntity
 import com.calvimonti.ordenars.data.local.entity.SuscripcionEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -159,6 +160,23 @@ class FakeSuscripcionDao : SuscripcionDao {
     }
 
     override fun obtenerAjustes(): Flow<List<AjusteSuscripcionEntity>> = ajustes
+
+    private val rechazos = MutableStateFlow<List<PagoRechazadoEntity>>(emptyList())
+
+    override suspend fun guardarRechazo(rechazo: PagoRechazadoEntity) {
+        val id = (rechazos.value.maxOfOrNull { it.id } ?: 0) + 1
+        rechazos.value = (rechazos.value + rechazo.copy(id = id)).sortedByDescending { it.fecha }
+    }
+
+    override suspend fun eliminarRechazo(id: Long) {
+        rechazos.value = rechazos.value.filterNot { it.id == id }
+    }
+
+    override suspend fun eliminarRechazos() {
+        rechazos.value = emptyList()
+    }
+
+    override fun obtenerRechazos(): Flow<List<PagoRechazadoEntity>> = rechazos
 }
 
 class FakeDataStore : DataStore<Preferences> {

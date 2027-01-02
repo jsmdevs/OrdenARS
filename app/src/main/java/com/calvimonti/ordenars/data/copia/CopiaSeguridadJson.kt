@@ -8,6 +8,7 @@ import com.calvimonti.ordenars.domain.model.CopiaSeguridad
 import com.calvimonti.ordenars.domain.model.Frecuencia
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.Moneda
+import com.calvimonti.ordenars.domain.model.PagoRechazado
 import com.calvimonti.ordenars.domain.model.OrigenGasto
 import com.calvimonti.ordenars.domain.model.Presupuesto
 import com.calvimonti.ordenars.domain.model.Tema
@@ -77,6 +78,18 @@ fun escribirCopia(copia: CopiaSeguridad): String = JSONObject()
             // Con null, put() no agrega la clave.
             .put("inicio", ajuste.inicio?.toString())
             .put("terminada", ajuste.terminada)
+            .put("monedaDelPrecio", ajuste.precio?.moneda?.name)
+            .put("precio", ajuste.precio?.monto)
+            .put("precioFijado", ajuste.precio?.fijado)
+    })
+    .put("pagosRechazados", copia.rechazos.aJson { rechazo ->
+        JSONObject()
+            .put("descripcion", rechazo.descripcion)
+            .put("monto", rechazo.monto)
+            .put("moneda", rechazo.moneda.name)
+            .put("fecha", rechazo.fecha)
+            .put("billetera", rechazo.nombreBilletera)
+            .put("textoOriginal", rechazo.textoOriginal)
     })
     .apply {
         copia.configuracion?.let { configuracion ->
@@ -118,6 +131,7 @@ fun leerCopia(texto: String): CopiaSeguridad {
             suscripciones = raiz.optJSONArray("suscripciones")?.textos().orEmpty().toSet(),
             comprasUnicas = raiz.optJSONArray("comprasUnicas")?.textos().orEmpty().toSet(),
             ajustesDeSuscripciones = raiz.optJSONArray("ajustesDeSuscripciones")?.objetos().orEmpty().map { it.aAjuste() },
+            rechazos = raiz.optJSONArray("pagosRechazados")?.objetos().orEmpty().map { it.aRechazo() },
             configuracion = raiz.optJSONObject("configuracion")?.let {
                 CopiaSeguridad.Configuracion(
                     nombrePropio = it.getString("nombrePropio"),
@@ -154,7 +168,25 @@ private fun JSONObject.aAjuste() = AjusteSuscripcion(
     clave = getString("clave"),
     frecuencia = Frecuencia.valueOf(getString("frecuencia")),
     inicio = if (has("inicio")) LocalDate.parse(getString("inicio")) else null,
-    terminada = if (has("terminada")) getLong("terminada") else null
+    terminada = if (has("terminada")) getLong("terminada") else null,
+    precio = if (has("monedaDelPrecio")) {
+        AjusteSuscripcion.PrecioElegido(
+            moneda = Moneda.valueOf(getString("monedaDelPrecio")),
+            monto = if (has("precio")) getDouble("precio") else null,
+            fijado = getLong("precioFijado")
+        )
+    } else {
+        null
+    }
+)
+
+private fun JSONObject.aRechazo() = PagoRechazado(
+    descripcion = getString("descripcion"),
+    monto = if (has("monto")) getDouble("monto") else null,
+    moneda = Moneda.valueOf(getString("moneda")),
+    fecha = getLong("fecha"),
+    nombreBilletera = nombreActualDeBilletera(getString("billetera")),
+    textoOriginal = getString("textoOriginal")
 )
 
 private fun JSONObject.aComercio(): Comercio {

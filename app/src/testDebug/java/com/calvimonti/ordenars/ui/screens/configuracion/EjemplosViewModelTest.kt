@@ -66,7 +66,10 @@ class EjemplosViewModelTest {
         assertTrue(suscripciones.esSuscripcion("CLASE EJEMPLO"))
         suscripciones.recordar("NETFLIX", esSuscripcion = false) // probar a desmarcar un ejemplo
 
+        assertEquals(2, suscripciones.obtenerRechazos().first().size)
+
         viewModel.borrar()
+        assertTrue(suscripciones.obtenerRechazos().first().isEmpty())
         assertEquals(listOf(real), gastos.obtenerTodos().first().map { it.copy(id = 0) })
         assertEquals(mapOf("google one" to ajusteReal), suscripciones.obtenerAjustes().first())
         assertEquals(emptyMap<String, Boolean>(), suscripciones.obtenerTodas().first())
@@ -90,14 +93,17 @@ class EjemplosViewModelTest {
     fun `hay suscripciones en todos los estados, sea el dia que sea`() {
         generateSequence(HOY) { it.plusDays(1) }.take(366).forEach { hoy ->
             val ejemplos = generarEjemplos(hoy)
-            val suscripciones = suscripcionesDe(ejemplos.gastos, ejemplos.ajustes.associateBy { it.clave }, hoy)
+            val suscripciones = suscripcionesDe(
+                ejemplos.gastos, ejemplos.ajustes.associateBy { it.clave }, hoy, rechazos = ejemplos.rechazos
+            )
             val porEstado = suscripciones.groupBy({ it.estado }, { it.clave })
             assertEquals("$hoy", listOf("prime video"), porEstado[EstadoSuscripcion.SIN_COBRO])
             assertEquals("$hoy", listOf("disney plus"), porEstado[EstadoSuscripcion.TERMINADA])
-            assertEquals("$hoy", 6, porEstado[EstadoSuscripcion.AL_DIA]?.size)
+            assertEquals("$hoy", listOf("paramount plus"), porEstado[EstadoSuscripcion.RECHAZADA])
+            assertEquals("$hoy", 7, porEstado[EstadoSuscripcion.AL_DIA]?.size)
             assertEquals("$hoy", Frecuencia.entries.toSet(), suscripciones.map { it.frecuencia }.toSet())
             val posibles = posiblesSuscripciones(ejemplos.gastos.filter { it.categoria != "Transferencias" }, emptyMap(), hoy)
-            assertEquals("$hoy", listOf("gimnasio ejemplo"), posibles.map { it.clave })
+            assertEquals("$hoy", listOf("gimnasio ejemplo"), posibles.map { it.servicio })
         }
     }
 

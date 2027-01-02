@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.calvimonti.ordenars.data.local.entity.AjusteSuscripcionEntity
+import com.calvimonti.ordenars.data.local.entity.PagoRechazadoEntity
 import com.calvimonti.ordenars.data.local.entity.SuscripcionEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -28,4 +29,16 @@ interface SuscripcionDao {
 
     @Query("SELECT * FROM ajustes_suscripciones")
     fun obtenerAjustes(): Flow<List<AjusteSuscripcionEntity>>
+
+    @Insert
+    suspend fun guardarRechazo(rechazo: PagoRechazadoEntity)
+
+    @Query("DELETE FROM pagos_rechazados WHERE id = :id")
+    suspend fun eliminarRechazo(id: Long)
+
+    @Query("DELETE FROM pagos_rechazados")
+    suspend fun eliminarRechazos()
+
+    @Query("SELECT * FROM pagos_rechazados ORDER BY fecha DESC")
+    fun obtenerRechazos(): Flow<List<PagoRechazadoEntity>>
 }

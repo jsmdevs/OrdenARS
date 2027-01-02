@@ -5,6 +5,7 @@ import com.calvimonti.ordenars.domain.model.Frecuencia
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
+import com.calvimonti.ordenars.domain.model.PagoRechazado
 import com.calvimonti.ordenars.domain.model.SIN_COMERCIO
 import com.calvimonti.ordenars.domain.model.claveDeConsumo
 import java.time.LocalDate
@@ -14,7 +15,11 @@ import kotlin.random.Random
 /** Lo que distingue a un ejemplo de un gasto real. Se ve en el detalle, como notificación original. */
 internal const val MARCA_DE_EJEMPLO = "Consumo de ejemplo de OrdenARS (no es real)"
 
-internal class Ejemplos(val gastos: List<Gasto>, val ajustes: List<AjusteSuscripcion>)
+internal class Ejemplos(
+    val gastos: List<Gasto>,
+    val ajustes: List<AjusteSuscripcion>,
+    val rechazos: List<PagoRechazado>
+)
 
 private class Compra(
     val comercio: String,
@@ -56,15 +61,28 @@ private class Abono(
     /** Cuántos días tarde entró cada pago, por su lugar en [montos]: lo que pasa después de varios rechazos. */
     val demoras: Map<Int, Long> = emptyMap(),
     val terminadaHace: Long? = null,
-    val marcado: Boolean = true
+    val marcado: Boolean = true,
+    /** Los últimos pagos, si se hicieron con otra billetera: cuántos son y cómo los avisa. */
+    val cambio: Cambio? = null,
+    /** Hace cuántos días rechazó cada intento del cobro que falta. */
+    val rechazos: List<Long> = emptyList()
 )
+
+private class Cambio(val cantidad: Int, val billetera: String, val comercio: String, val moneda: Moneda = Moneda.ARS)
 
 private val ABONOS = listOf(
     // Con un aumento, y un pago del medio que entró tarde: el período no se corre.
     Abono("NETFLIX", "Entretenimiento", "Mercado Pago", 27, listOf(9_000, 9_000, 7_900, 7_900, 7_900, 7_900), demoras = mapOf(3 to 4)),
-    Abono("CHATGPT", "Productividad", "AstroPay", 15, List(5) { 20 }, Moneda.USD),
+    Abono("CHATGPT", "Productividad", "AstroPay", 15, listOf(31_500, 30_000, 20, 20, 20), Moneda.USD,
+        // Otra billetera la avisa en pesos: la suba es del dólar y no del servicio.
+        cambio = Cambio(2, "Mercado Pago", "CHATGPT")),
+    Abono("CLAUDE", "Productividad", "AstroPay", 12, List(3) { 20 }, Moneda.USD),
+    // Pasó un mes, y los dos intentos de cobro se rechazaron.
+    Abono("PARAMOUNT PLUS", "Entretenimiento", "AstroPay", 32, List(3) { 5_300 }, rechazos = listOf(1, 2)),
     // El primer pago entró 6 días tarde: hay que corregirle la fecha de inicio.
-    Abono("SPOTIFY", "Entretenimiento", "AstroPay", 24, List(4) { 3_300 }, demoras = mapOf(3 to 6)),
+    Abono("SPOTIFY", "Entretenimiento", "AstroPay", 24, List(4) { 3_300 }, demoras = mapOf(3 to 6),
+        // La otra billetera escribe distinto el comercio: sigue siendo la misma.
+        cambio = Cambio(1, "Mercado Pago", "DLO*SPOTIFY")),
     Abono("Hosting Ejemplo", "Servicios", "ARQ", 10, List(6) { 12 }, Moneda.EUR),
     Abono("GOOGLE ONE", "Servicios", "Naranja X", 23, listOf(32_400), frecuencia = Frecuencia.ANUAL),
     Abono("Clase Ejemplo", "Salud", "Brubank", 2, List(10) { 6_000 }, frecuencia = Frecuencia.SEMANAL),
@@ -97,11 +115,12 @@ internal fun generarEjemplos(hoy: LocalDate): Ejemplos {
     val pagos = ABONOS.flatMap { abono ->
         val ultimo = hoy.minusDays(abono.diasDelUltimo)
         abono.montos.mapIndexed { indice, monto ->
+            val cambio = abono.cambio?.takeIf { indice < it.cantidad }
             ejemplo(
-                comercio = abono.comercio,
+                comercio = cambio?.comercio ?: abono.comercio,
                 categoria = abono.categoria,
-                billetera = abono.billetera,
-                moneda = abono.moneda,
+                billetera = cambio?.billetera ?: abono.billetera,
+                moneda = cambio?.moneda ?: abono.moneda,
                 monto = monto.toDouble(),
                 fecha = ultimo.minus(indice.toLong(), abono.frecuencia.unidad)
                     .plusDays(abono.demoras[indice] ?: 0).aLas(10),
@@ -116,7 +135,19 @@ internal fun generarEjemplos(hoy: LocalDate): Ejemplos {
             terminada = abono.terminadaHace?.let { hoy.minusDays(it).aLas(12) }
         )
     }
-    return Ejemplos(compras + pagos, ajustes)
+    val rechazos = ABONOS.flatMap { abono ->
+        abono.rechazos.map { dias ->
+            PagoRechazado(
+                descripcion = abono.comercio,
+                monto = abono.montos.first().toDouble(),
+                moneda = abono.moneda,
+                fecha = hoy.minusDays(dias).aLas(9),
+                nombreBilletera = abono.billetera,
+                textoOriginal = MARCA_DE_EJEMPLO
+            )
+        }
+    }
+    return Ejemplos(compras + pagos, ajustes, rechazos)
 }
 
 private fun LocalDate.aLas(hora: Int): Long = atTime(hora, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()

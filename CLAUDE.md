@@ -30,11 +30,14 @@ Base: `app/src/main/java/com/calvimonti/ordenars/`
 - `domain/model/Gasto.kt`, `data/local/entity/GastoEntity.kt`: modelo y tabla.
 - `domain/model/Moneda.kt`: ARS, USD (incluye USDC) y EUR. Los totales nunca mezclan monedas (`totalPorMoneda`,
   `resumirPorMoneda`) y los presupuestos cuentan solo pesos (`soloEnPesos`).
-- `data/local/`, `di/AppModule.kt`: Room, versión 5. Las migraciones son automáticas. La de 1 a 2 agrega `gastos.moneda`,
+- `data/local/`, `di/AppModule.kt`: Room, versión 6. Las migraciones son automáticas. La de 1 a 2 agrega `gastos.moneda`,
   `gastos.comercio`, `categorias_recordadas` y `comercios`.
 - `domain/model/Suscripcion.kt`: arma cada suscripción (período, próximo cobro, estado) con sus pagos. Lo que el usuario
   corrige va en `ajustes_suscripciones`. Los servicios que entran solos como suscripción llevan `suscripcion = true` en
   `LogosDeComercios.kt`: esa lista se eligió a mano, no agregar otros sin preguntar.
+  Los pagos del mismo servicio se agrupan con `claveDeServicio`, aunque cada billetera escriba distinto el comercio.
+- `domain/model/PagoRechazado.kt`, `RegistrarRechazoUseCase.kt`: pagos rechazados, solo de suscripciones y en su propia
+  tabla. No son gastos: nunca suman.
 - `domain/usecase/CambiarCategoriaUseCase.kt`, `CategorizarGastoUseCase.kt`, `CategorizarTransferenciaUseCase.kt`: la categoría
   que el usuario elige para un comercio o destinatario se recuerda y gana sobre las palabras clave.
 - `domain/model/Comercio.kt`, `EditarComercioUseCase.kt`: nombre y logo que el usuario le pone a un comercio, por

@@ -66,8 +66,8 @@ class SuscripcionesViewModel @Inject constructor(
         viewModelScope.launch { marcarSuscripcionUseCase(posible.ultimo, esSuscripcion, todos = true) }
     }
 
-    fun guardar(suscripcion: Suscripcion, inicio: LocalDate, frecuencia: Frecuencia) {
-        viewModelScope.launch { editarSuscripcionUseCase.guardar(suscripcion, inicio, frecuencia) }
+    fun guardar(suscripcion: Suscripcion, inicio: LocalDate, frecuencia: Frecuencia, precio: Suscripcion.Precio?) {
+        viewModelScope.launch { editarSuscripcionUseCase.guardar(suscripcion, inicio, frecuencia, precio) }
     }
 
     fun terminar(suscripcion: Suscripcion, alTerminar: () -> Unit) {

@@ -33,7 +33,7 @@ class EditarGastoUseCaseTest {
         gastos,
         EditarComercioUseCase(gastos, comercios),
         CambiarCategoriaUseCase(gastos, recordadas, mockk(relaxed = true)),
-        MarcarSuscripcionUseCase(gastos, suscripciones),
+        MarcarSuscripcionUseCase(gastos, suscripciones, comercios),
         Transaccion { it() }
     )
 

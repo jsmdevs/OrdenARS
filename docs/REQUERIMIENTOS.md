@@ -123,6 +123,9 @@ pendientes · ⬜ no implementado.
 | RF-31d | Cada gasto es una suscripción o una compra única. El usuario lo marca al cargarlo o al editarlo, para ese solo o para todos los del comercio. Netflix, Spotify y otros 15 servicios entran como suscripción desde el primer pago, salvo que el usuario los desmarque. Estadísticas muestra cuánto se fue en cada tipo en el mes. | ✅ |
 | RF-31e | La sección Suscripciones muestra lo que se paga por mes y, de cada una, el período, el próximo cobro, el último aumento y los pagos. El usuario puede corregir el inicio del período, elegir si se cobra por semana, mes o año y marcar que ya no la tiene. | ✅ |
 | RF-31f | Si un comercio sin marcar cobra un monto parecido dos meses seguidos en fechas cercanas, la app pregunta una sola vez si es una suscripción. La respuesta vale para todos sus pagos. | ✅ |
+| RF-31g | Si una billetera rechaza el pago de una suscripción, se ve en Inicio y en la suscripción, con cada intento. No suma como gasto, no cambia el período y el aviso se va cuando entra el pago. | ✅ |
+| RF-31h | Cambiar de billetera no parte una suscripción, y cada pago muestra con cuál se hizo. | ✅ |
+| RF-31i | Una suscripción con precio en dólares o euros que se paga en pesos muestra el precio original, tomado de un cobro o cargado por el usuario, y solo avisa los aumentos en esa moneda. | ✅ |
 
 ### 2.7 Presupuestos
 

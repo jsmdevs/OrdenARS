@@ -3,6 +3,9 @@ package com.calvimonti.ordenars.service
 import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.SIN_COMERCIO
 
+/** [monto] es null si el aviso no lo decía. */
+data class RechazoDetectado(val comercio: String, val monto: Double?, val moneda: Moneda)
+
 data class GastoDetectado(
     val monto: Double,
     val descripcion: String,
@@ -77,6 +80,33 @@ object NotificationParser {
     /** True si el título o el cuerpo avisan que el pago fue rechazado. */
     fun esRechazo(titulo: String, texto: String): Boolean =
         REGEX_RECHAZO.containsMatchIn("$titulo $texto")
+
+    // "Tu compra de 2.0 EUR en COMERCIO fue rechazada" (AstroPay). Las otras frases
+    // son supuestas: el resultado solo se usa si el comercio es una suscripción.
+    private val REGEX_MONTO_RECHAZADO = Regex("""(?<![\p{L}\d])$MONTO\s+(?:en|a)\s+(.+)""")
+    private val REGEX_COMERCIO_RECHAZADO =
+        Regex("""(?:compra|compraste|pago|cobro|suscripci[oó]n)\s+(?:en|a|de)\s+(?![\d$€])(.+)""", RegexOption.IGNORE_CASE)
+    private val REGEX_MOTIVO = Regex("""\s+por\s+|\s+porque\s+|,""", RegexOption.IGNORE_CASE)
+
+    /** De qué comercio es un aviso que cumple [esRechazo], o null si no lo dice. */
+    fun parsearRechazo(titulo: String, texto: String): RechazoDetectado? {
+        val partes = listOf(titulo, texto).map { it.conEspaciosComunes() }
+        for (parte in partes) {
+            val match = REGEX_MONTO_RECHAZADO.find(parte) ?: continue
+            // Sin moneda, el número puede ser otra cosa.
+            if (match.groupValues[1].isEmpty() && match.groupValues[3].isEmpty()) continue
+            val gasto = comercioRechazado(match.groupValues[4])?.let { armarGasto(match, it) } ?: continue
+            return RechazoDetectado(gasto.descripcion, gasto.monto, gasto.moneda)
+        }
+        return partes.firstNotNullOfOrNull { REGEX_COMERCIO_RECHAZADO.find(it)?.let { m -> comercioRechazado(m.groupValues[1]) } }
+            ?.let { RechazoDetectado(it, monto = null, Moneda.ARS) }
+    }
+
+    /** Corta donde termina el nombre: "NETFLIX fue rechazado por fondos insuficientes" es "NETFLIX". */
+    private fun comercioRechazado(resto: String): String? =
+        listOf(REGEX_FIN_COMERCIO, REGEX_RECHAZO, REGEX_MOTIVO).mapNotNull { it.find(resto)?.range?.first }
+            .minOrNull().let { fin -> if (fin == null) resto else resto.take(fin) }
+            .trim().trimEnd('.', '!', '?', ':').ifBlank { null }
 
     /**
      * Prueba el título y el cuerpo por separado antes de probar los dos
