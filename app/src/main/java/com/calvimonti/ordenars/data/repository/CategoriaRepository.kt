@@ -8,7 +8,6 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import org.json.JSONArray
 
 @Singleton
 class CategoriaRepository @Inject constructor(
@@ -23,7 +22,7 @@ class CategoriaRepository @Inject constructor(
 
     suspend fun sembrarPorDefectoSiVacio() {
         if (categoriaDao.obtenerTodas().first().isEmpty()) {
-            categoriaDao.insertarTodas(CATEGORIAS_POR_DEFECTO)
+            categoriaDao.insertarTodas(CATEGORIAS_DE_FABRICA)
         }
     }
 
@@ -32,6 +31,16 @@ class CategoriaRepository @Inject constructor(
         if (categoriaDao.obtenerPorNombre(categoria.nombre) != null) return false
         categoriaDao.insertar(categoria.aEntidad())
         return true
+    }
+
+    suspend fun crearSiFalta(categoria: Categoria) {
+        categoriaDao.insertarTodas(listOf(categoria.aEntidad())) // ignora las que ya existen
+    }
+
+    /** Crea la categoría o reemplaza la que tenga el mismo nombre. */
+    suspend fun guardar(categoria: Categoria) {
+        crearSiFalta(categoria)
+        actualizar(categoria)
     }
 
     suspend fun actualizar(categoria: Categoria) {
@@ -43,8 +52,6 @@ class CategoriaRepository @Inject constructor(
     }
 }
 
-private fun palabrasAJson(palabras: List<String>): String = JSONArray(palabras).toString()
-
 private fun Categoria.aEntidad(): CategoriaEntity = CategoriaEntity(
     nombre = nombre,
     icono = icono,
@@ -52,51 +59,9 @@ private fun Categoria.aEntidad(): CategoriaEntity = CategoriaEntity(
     palabrasClave = palabrasAJson(palabrasClave)
 )
 
-private fun CategoriaEntity.aDominio(): Categoria {
-    val array = if (palabrasClave.isBlank()) JSONArray() else JSONArray(palabrasClave)
-    return Categoria(
-        nombre = nombre,
-        icono = icono,
-        color = color,
-        palabrasClave = List(array.length()) { array.getString(it) }
-    )
-}
-
-private val CATEGORIAS_POR_DEFECTO = listOf(
-    CategoriaEntity(
-        nombre = "Comida",
-        icono = "🍔",
-        color = "#FFB347",
-        palabrasClave = palabrasAJson(listOf("McDonald's", "Rappi", "PedidosYa", "supermercado", "Carrefour", "Dia"))
-    ),
-    CategoriaEntity(
-        nombre = "Transporte",
-        icono = "🚗",
-        color = "#00D4AA",
-        palabrasClave = palabrasAJson(listOf("SUBE", "Uber", "Cabify", "nafta", "peaje", "YPF", "Shell"))
-    ),
-    CategoriaEntity(
-        nombre = "Entretenimiento",
-        icono = "🎮",
-        color = "#6C63FF",
-        palabrasClave = palabrasAJson(listOf("Netflix", "Spotify", "Steam", "cinema", "cine"))
-    ),
-    CategoriaEntity(
-        nombre = "Servicios",
-        icono = "💡",
-        color = "#4FC3F7",
-        palabrasClave = palabrasAJson(listOf("Edesur", "Edenor", "Metrogas", "Telecom", "Personal", "Movistar"))
-    ),
-    CategoriaEntity(
-        nombre = "Salud",
-        icono = "💊",
-        color = "#FF6B6B",
-        palabrasClave = palabrasAJson(listOf("farmacia", "médico", "clínica", "OSDE", "Swiss Medical"))
-    ),
-    CategoriaEntity(
-        nombre = "Otros",
-        icono = "📦",
-        color = "#9E9E9E",
-        palabrasClave = palabrasAJson(emptyList())
-    ),
+private fun CategoriaEntity.aDominio(): Categoria = Categoria(
+    nombre = nombre,
+    icono = icono,
+    color = color,
+    palabrasClave = jsonAPalabras(palabrasClave)
 )

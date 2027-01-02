@@ -2,14 +2,25 @@ package com.calvimonti.ordenars.ui.screens.dashboard
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.calvimonti.ordenars.data.Reloj
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
+import com.calvimonti.ordenars.data.repository.ComercioRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
+import com.calvimonti.ordenars.data.repository.PreferenciasRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
 import com.calvimonti.ordenars.domain.model.Categoria
+import com.calvimonti.ordenars.domain.model.CategoriasDelMes
+import com.calvimonti.ordenars.domain.model.Comercio
 import com.calvimonti.ordenars.domain.model.Gasto
-import com.calvimonti.ordenars.domain.model.GastoPorCategoria
-import com.calvimonti.ordenars.domain.model.ResumenCategoria
+import com.calvimonti.ordenars.domain.model.Moneda
+import com.calvimonti.ordenars.domain.model.Suscripcion
+import com.calvimonti.ordenars.domain.model.VistaConsumos
+import com.calvimonti.ordenars.domain.model.categoriasDelMes
+import com.calvimonti.ordenars.domain.model.totalPorMoneda
+import com.calvimonti.ordenars.domain.usecase.ObtenerPosiblesSuscripcionesUseCase
+import com.calvimonti.ordenars.domain.usecase.ObtenerSuscripcionesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
 import java.util.Calendar
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 private val NOMBRES_MESES = listOf(
     "enero", "febrero", "marzo", "abril", "mayo", "junio",
@@ -27,86 +39,55 @@ private val NOMBRES_MESES = listOf(
 class DashboardViewModel @Inject constructor(
     gastoRepository: GastoRepository,
     categoriaRepository: CategoriaRepository,
-    presupuestoRepository: PresupuestoRepository
+    comercioRepository: ComercioRepository,
+    presupuestoRepository: PresupuestoRepository,
+    obtenerSuscripcionesUseCase: ObtenerSuscripcionesUseCase,
+    obtenerPosiblesSuscripcionesUseCase: ObtenerPosiblesSuscripcionesUseCase,
+    private val preferenciasRepository: PreferenciasRepository
 ) : ViewModel() {
 
-    private val calendario = Calendar.getInstance()
+    private val calendario = Reloj.calendario()
     private val mes = calendario.get(Calendar.MONTH) + 1
     private val anio = calendario.get(Calendar.YEAR)
+
+    val hoy: LocalDate = Reloj.hoy()
 
     val mesActual: String = NOMBRES_MESES[calendario.get(Calendar.MONTH)]
 
     private val gastosDelMes = gastoRepository.obtenerPorMes(mes, anio)
 
-    val totalMesActual: StateFlow<Double> = gastosDelMes
-        .map { gastos -> gastos.sumOf { it.monto } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0.0)
+    val totalesMesActual: StateFlow<Map<Moneda, Double>> = gastosDelMes
+        .map { gastos -> gastos.totalPorMoneda() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-    val gastosPorCategoria: StateFlow<List<GastoPorCategoria>> = combine(
+    val categoriasDelMes: StateFlow<CategoriasDelMes> = combine(
         gastosDelMes,
         categoriaRepository.obtenerTodas(),
-        presupuestoRepository.obtenerPorMes(mes, anio)
-    ) { gastos, categorias, presupuestos ->
-        val gastadoPorCategoria = gastos.groupBy { it.categoria }
-            .mapValues { (_, gastosDeCategoria) -> gastosDeCategoria.sumOf { it.monto } }
+        presupuestoRepository.obtenerPorMes(mes, anio),
+        ::categoriasDelMes
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoriasDelMes())
 
-        // Esta sección es de PRESUPUESTOS: solo entran categorías con un
-        // presupuesto de verdad configurado, tengan o no gasto todavía. Un
-        // gasto en una categoría sin presupuesto no pinta acá — ya se ve en
-        // "Últimos movimientos" — mostrarlo con una barra en 0% es engañoso
-        // porque no hay presupuesto contra el cual medir ese 0%.
-        presupuestos.mapNotNull { presupuesto ->
-            val categoria = categorias.find { it.nombre == presupuesto.categoria } ?: return@mapNotNull null
-            GastoPorCategoria(
-                categoria = categoria,
-                montoGastado = gastadoPorCategoria[presupuesto.categoria] ?: 0.0,
-                montoPresupuestado = presupuesto.montoMaximo
-            )
-        }
-            .sortedByDescending { it.porcentajeUsado }
-            .take(3)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val vista: StateFlow<VistaConsumos> = preferenciasRepository.vistaConsumos()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VistaConsumos.LISTA)
 
-    /**
-     * Gasto del mes por categoría, de mayor a menor, para el gráfico de torta
-     * del Dashboard. A diferencia de [gastosPorCategoria] (que es la sección de
-     * presupuestos), acá entran TODAS las categorías con gasto, tengan o no
-     * presupuesto. El detalle completo (torta + barras) está en Estadísticas.
-     */
-    val resumenPorCategoria: StateFlow<List<ResumenCategoria>> = combine(
-        gastosDelMes,
-        categoriaRepository.obtenerTodas()
-    ) { gastos, categorias ->
-        gastos.groupBy { it.categoria }
-            .mapNotNull { (nombreCategoria, gastosDeCategoria) ->
-                val categoria = categorias.find { it.nombre == nombreCategoria }
-                    ?: return@mapNotNull null
-                ResumenCategoria(categoria, gastosDeCategoria.sumOf { it.monto })
-            }
-            .sortedByDescending { it.monto }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    fun elegirVista(vista: VistaConsumos) {
+        viewModelScope.launch { preferenciasRepository.setVistaConsumos(vista) }
+    }
 
     val ultimosGastos: StateFlow<List<Gasto>> = gastoRepository.obtenerTodos()
         .map { gastos -> gastos.take(5) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /**
-     * Categoría → porcentaje usado de su presupuesto este mes. Solo las que
-     * tienen presupuesto configurado. Lo usa la fila de "Últimos movimientos"
-     * para el puntito de estado al lado del ícono.
-     */
-    val porcentajePresupuestoPorCategoria: StateFlow<Map<String, Float>> = combine(
-        presupuestoRepository.obtenerPorMes(mes, anio),
-        gastosDelMes
-    ) { presupuestos, gastos ->
-        val gastadoPorCategoria = gastos.groupBy { it.categoria }
-            .mapValues { (_, lista) -> lista.sumOf { it.monto } }
-        presupuestos
-            .filter { it.montoMaximo > 0 }
-            .associate { p ->
-                p.categoria to ((gastadoPorCategoria[p.categoria] ?: 0.0) / p.montoMaximo).toFloat()
-            }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+    val suscripciones: StateFlow<List<Suscripcion>> = obtenerSuscripcionesUseCase()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Comercios por los que hay que preguntar si son una suscripción. */
+    val cantidadDePosibles: StateFlow<Int> = obtenerPosiblesSuscripcionesUseCase()
+        .map { it.size }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    val comercios: StateFlow<Map<String, Comercio>> = comercioRepository.obtenerTodos()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val categorias: StateFlow<List<Categoria>> = categoriaRepository.obtenerTodas()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

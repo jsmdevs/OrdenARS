@@ -4,6 +4,7 @@ import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PreferenciasRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
 import com.calvimonti.ordenars.domain.model.Gasto
+import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
 import com.calvimonti.ordenars.domain.model.Presupuesto
 import com.calvimonti.ordenars.fakes.FakeDataStore
@@ -52,6 +53,18 @@ class VerificarAlertaPresupuestoUseCaseTest {
     @Test
     fun `por debajo del 80 por ciento no avisa`() = runTest {
         gastar(799.0)
+        verificar("Comida")
+        verify(exactly = 0) { notificador.notificar(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `los gastos en otra moneda no descuentan del presupuesto en pesos`() = runTest {
+        gastar(700.0)
+        val enDolares = Gasto(
+            monto = 500.0, descripcion = "test", categoria = "Comida",
+            fecha = System.currentTimeMillis(), origen = OrigenGasto.MANUAL, moneda = Moneda.USD
+        )
+        gastoRepository.insertar(enDolares)
         verificar("Comida")
         verify(exactly = 0) { notificador.notificar(any(), any(), any(), any()) }
     }

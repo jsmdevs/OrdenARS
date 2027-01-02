@@ -16,6 +16,9 @@ interface PresupuestoDao {
     @Query("SELECT * FROM presupuestos WHERE mes = :mes AND anio = :anio")
     fun obtenerPorMes(mes: Int, anio: Int): Flow<List<PresupuestoEntity>>
 
+    @Query("SELECT * FROM presupuestos")
+    suspend fun obtenerTodos(): List<PresupuestoEntity>
+
     @Query("DELETE FROM presupuestos WHERE categoria = :categoria AND mes = :mes AND anio = :anio")
     suspend fun eliminar(categoria: String, mes: Int, anio: Int)
 

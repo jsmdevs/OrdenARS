@@ -3,7 +3,9 @@ package com.calvimonti.ordenars.data.repository
 import com.calvimonti.ordenars.data.local.dao.GastoDao
 import com.calvimonti.ordenars.data.local.entity.GastoEntity
 import com.calvimonti.ordenars.domain.model.Gasto
+import com.calvimonti.ordenars.domain.model.Moneda
 import com.calvimonti.ordenars.domain.model.OrigenGasto
+import com.calvimonti.ordenars.domain.model.nombreActualDeBilletera
 import java.util.Calendar
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -58,8 +60,11 @@ private fun GastoEntity.aDominio(): Gasto = Gasto(
     categoria = categoria,
     fecha = fecha,
     origen = if (origen == OrigenGasto.MANUAL.name) OrigenGasto.MANUAL else OrigenGasto.NOTIFICACION,
-    nombreBilletera = nombreBilletera,
-    textoOriginal = textoOriginal
+    nombreBilletera = nombreActualDeBilletera(nombreBilletera),
+    textoOriginal = textoOriginal,
+    moneda = Moneda.valueOf(moneda),
+    comercio = comercio,
+    suscripcion = suscripcion
 )
 
 private fun Gasto.aEntidad(): GastoEntity = GastoEntity(
@@ -70,5 +75,8 @@ private fun Gasto.aEntidad(): GastoEntity = GastoEntity(
     fecha = fecha,
     origen = origen.name,
     nombreBilletera = nombreBilletera,
-    textoOriginal = textoOriginal
+    textoOriginal = textoOriginal,
+    moneda = moneda.name,
+    comercio = comercio,
+    suscripcion = suscripcion
 )

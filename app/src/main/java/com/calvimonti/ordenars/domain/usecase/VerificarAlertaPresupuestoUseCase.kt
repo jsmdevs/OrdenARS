@@ -1,8 +1,10 @@
 package com.calvimonti.ordenars.domain.usecase
 
+import com.calvimonti.ordenars.data.Reloj
 import com.calvimonti.ordenars.data.repository.GastoRepository
 import com.calvimonti.ordenars.data.repository.PreferenciasRepository
 import com.calvimonti.ordenars.data.repository.PresupuestoRepository
+import com.calvimonti.ordenars.domain.model.soloEnPesos
 import com.calvimonti.ordenars.service.NotificadorAlertasPresupuesto
 import java.util.Calendar
 import javax.inject.Inject
@@ -29,7 +31,7 @@ class VerificarAlertaPresupuestoUseCase @Inject constructor(
     private val notificador: NotificadorAlertasPresupuesto
 ) {
     suspend operator fun invoke(categoria: String) {
-        val calendario = Calendar.getInstance()
+        val calendario = Reloj.calendario()
         val mes = calendario.get(Calendar.MONTH) + 1
         val anio = calendario.get(Calendar.YEAR)
 
@@ -37,6 +39,7 @@ class VerificarAlertaPresupuestoUseCase @Inject constructor(
             .find { it.categoria == categoria && it.montoMaximo > 0 } ?: return
 
         val gastado = gastoRepository.obtenerPorMes(mes, anio).first()
+            .soloEnPesos()
             .filter { it.categoria == categoria }
             .sumOf { it.monto }
 

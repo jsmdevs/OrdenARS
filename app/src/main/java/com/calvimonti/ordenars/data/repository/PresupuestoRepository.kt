@@ -19,6 +19,8 @@ class PresupuestoRepository @Inject constructor(
     fun obtenerPorMes(mes: Int, anio: Int): Flow<List<Presupuesto>> =
         presupuestoDao.obtenerPorMes(mes, anio).map { presupuestos -> presupuestos.map { it.aDominio() } }
 
+    suspend fun obtenerTodos(): List<Presupuesto> = presupuestoDao.obtenerTodos().map { it.aDominio() }
+
     suspend fun eliminar(categoria: String, mes: Int, anio: Int) =
         presupuestoDao.eliminar(categoria, mes, anio)
 

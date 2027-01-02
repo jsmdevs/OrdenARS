@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,24 +55,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.calvimonti.ordenars.ui.components.GradientButton
-import com.calvimonti.ordenars.ui.theme.Advertencia
+import com.calvimonti.ordenars.ui.components.LogoConsumos
+import com.calvimonti.ordenars.ui.components.BotonPrincipal
 import com.calvimonti.ordenars.ui.theme.BorderSutil
 import com.calvimonti.ordenars.ui.theme.FondoCard
 import com.calvimonti.ordenars.ui.theme.FondoPrincipal
 import com.calvimonti.ordenars.ui.theme.FondoSecundario
 import com.calvimonti.ordenars.ui.theme.Primario
-import com.calvimonti.ordenars.ui.theme.Secundario
+import com.calvimonti.ordenars.ui.theme.SobrePrimario
 import com.calvimonti.ordenars.ui.theme.TextoPrimario
 import com.calvimonti.ordenars.ui.theme.TextoSecundario
-import com.calvimonti.ordenars.ui.theme.TextoTerciario
+import com.calvimonti.ordenars.ui.theme.colorDeCategoria
 import kotlinx.coroutines.launch
 
 private data class SlideOnboarding(val titulo: String, val subtitulo: String)
@@ -83,10 +83,10 @@ private val SLIDES = listOf(
     ),
     SlideOnboarding(
         titulo = "Detección automática",
-        subtitulo = "OrdenARS lee tus notificaciones de Personal Pay, Naranja X y Mercado Pago y registra tus gastos solo"
+        subtitulo = "Consumos lee tus notificaciones de Personal Pay, Naranja X y Mercado Pago y registra tus gastos solo"
     ),
     SlideOnboarding(
-        titulo = "Tu plata en orden",
+        titulo = "Tus consumos en orden",
         subtitulo = "Configurá presupuestos por categoría y recibí alertas antes de pasarte"
     )
 )
@@ -112,7 +112,7 @@ fun OnboardingScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(FondoPrincipal, FondoSecundario)))
+            .background(FondoPrincipal)
     ) {
         Column(
             modifier = Modifier
@@ -127,6 +127,14 @@ fun OnboardingScreen(
                     .padding(horizontal = 20.dp),
                 contentAlignment = Alignment.CenterEnd
             ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.align(Alignment.CenterStart)
+                ) {
+                    LogoConsumos(26.dp)
+                    Text("Consumos", style = MaterialTheme.typography.titleMedium, color = TextoPrimario)
+                }
                 if (!esUltimoSlide) {
                     Text(
                         text = "Saltar",
@@ -157,7 +165,7 @@ fun OnboardingScreen(
             ) {
                 IndicadoresPagina(cantidad = SLIDES.size, actual = pagerState.currentPage)
                 Spacer(Modifier.height(28.dp))
-                GradientButton(
+                BotonPrincipal(
                     texto = if (esUltimoSlide) "Empezar" else "Siguiente",
                     onClick = {
                         if (esUltimoSlide) {
@@ -168,7 +176,6 @@ fun OnboardingScreen(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(if (esUltimoSlide) 64.dp else 52.dp)
                 )
             }
         }
@@ -233,7 +240,7 @@ private fun IndicadoresPagina(cantidad: Int, actual: Int) {
                     .height(8.dp)
                     .width(ancho)
                     .clip(RoundedCornerShape(percent = 50))
-                    .background(if (activo) Primario else TextoTerciario)
+                    .background(if (activo) Primario else FondoSecundario)
             )
         }
     }
@@ -275,14 +282,14 @@ private fun AnimacionMonedas(modifier: Modifier = Modifier) {
                     .size(28.dp)
                     .alpha(alfa)
                     .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(Primario, Secundario))),
+                    .background(Primario),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "$",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = TextoPrimario
+                    color = SobrePrimario
                 )
             }
         }
@@ -302,7 +309,7 @@ private fun AnimacionNotificaciones(modifier: Modifier = Modifier) {
                 .border(1.dp, BorderSutil, RoundedCornerShape(20.dp))
         )
         Icon(
-            imageVector = Icons.Filled.Notifications,
+            imageVector = Icons.Outlined.Notifications,
             contentDescription = null,
             tint = Primario,
             modifier = Modifier.size(28.dp)
@@ -326,7 +333,7 @@ private fun AnimacionNotificaciones(modifier: Modifier = Modifier) {
                     .size(16.dp)
                     .alpha(1f - progreso)
                     .clip(CircleShape)
-                    .background(Secundario)
+                    .background(Primario)
             )
         }
     }
@@ -336,7 +343,7 @@ private fun AnimacionNotificaciones(modifier: Modifier = Modifier) {
 @Composable
 private fun AnimacionGrafico(modifier: Modifier = Modifier) {
     val alturas = remember { listOf(0.4f, 0.75f, 0.55f, 0.9f) }
-    val colores = remember { listOf(Primario, Secundario, Advertencia, Primario) }
+    val colores = listOf("#FFB347", "#BA68C8", "#FF6B6B", "#00D4AA").map { colorDeCategoria(it) }
     val progreso = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         progreso.animateTo(1f, animationSpec = tween(900, easing = FastOutSlowInEasing))
@@ -365,7 +372,7 @@ private fun DialogoPermisoNotificaciones(onContinuar: () -> Unit, onAhoraNo: () 
         title = { Text("Activá la detección automática") },
         text = {
             Text(
-                "OrdenARS necesita acceso a tus notificaciones para leer los pagos de tus billeteras y registrar los gastos solo. No lee mensajes personales ni se conecta a internet — todo queda en tu teléfono."
+                "Consumos necesita acceso a tus notificaciones para leer los pagos de tus billeteras y registrar los gastos solo. No lee mensajes personales ni se conecta a internet — todo queda en tu teléfono."
             )
         },
         confirmButton = {

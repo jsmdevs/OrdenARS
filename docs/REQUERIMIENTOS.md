@@ -72,7 +72,7 @@ pendientes · ⬜ no implementado.
 | ID | Requerimiento | Estado |
 |---|---|---|
 | RF-05 | La app escucha las notificaciones del sistema mediante un `NotificationListenerService`. | ✅ |
-| RF-06 | Solo procesa notificaciones de una lista conocida de billeteras/bancos argentinos (24 apps, con package names verificados). Ignora cualquier otra app. | ✅ |
+| RF-06 | Solo procesa notificaciones de una lista conocida de billeteras/bancos argentinos (23 apps, con package names verificados). Ignora cualquier otra app. | ✅ |
 | RF-07 | Ante una notificación con el patrón "Pagaste $<monto> en <comercio>", la app registra el gasto automáticamente, sin intervención del usuario. | ⚠️ (pipeline probado por simulación; falta un ejemplo real confirmado de una billetera que mande el monto en el texto) |
 | RF-08 | Ante una notificación de compra **sin monto** en el texto (p. ej. "Compraste en <comercio>"), la app emite una notificación propia ("Tocá para cargar el monto") que abre el formulario de carga con la categoría y la descripción ya precargadas. | ✅ (confirmado con notificaciones reales de Personal Pay) |
 | RF-09 | El gasto detectado guarda el texto original de la notificación y el nombre de la billetera de origen. | ✅ |
@@ -93,7 +93,7 @@ pendientes · ⬜ no implementado.
 | ID | Requerimiento | Estado |
 |---|---|---|
 | RF-16 | Al detectar un gasto automáticamente, la app le asigna una categoría buscando coincidencias entre el texto del comercio y las palabras clave de cada categoría. | ✅ |
-| RF-17 | Si ninguna categoría coincide, el gasto queda en la categoría por defecto "Otros". | ✅ |
+| RF-17 | Si ninguna categoría coincide, el gasto queda en "Sin categoría". | ✅ |
 | RF-18 | El usuario puede reasignar la categoría de cualquier gasto (al cargarlo manualmente, o desde el formulario precargado). | ✅ |
 
 ### 2.5 Editor de categorías
@@ -105,7 +105,7 @@ pendientes · ⬜ no implementado.
 | RF-21 | El nombre de una categoría **no** se puede cambiar una vez creada (es su identificador y lo referencian gastos y presupuestos). | ✅ (decisión de diseño, ver §5) |
 | RF-22 | No se puede crear una categoría con un nombre que ya existe; la app lo informa. | ✅ |
 | RF-23 | El usuario puede eliminar una categoría que no tenga gastos cargados; al hacerlo se borran también sus presupuestos. | ✅ |
-| RF-24 | No se puede eliminar la categoría "Otros" (la app la usa como fallback), ni una categoría que tenga gastos cargados; la app informa el motivo. | ✅ |
+| RF-24 | No se pueden eliminar "Otros" ni "Sin categoría" (la app usa esta última cuando no reconoce el comercio), ni una categoría que tenga gastos cargados; la app informa el motivo. | ✅ |
 
 ### 2.6 Historial
 
@@ -113,11 +113,19 @@ pendientes · ⬜ no implementado.
 |---|---|---|
 | RF-25 | La app lista todos los gastos, agrupados por fecha, del más reciente al más antiguo. | ✅ |
 | RF-26 | El usuario puede buscar gastos por texto de la descripción. | ✅ |
-| RF-27 | El usuario puede filtrar el historial por período (esta semana, este mes, últimos 3 meses, todos) y por categoría. | ✅ |
+| RF-27 | El usuario puede filtrar el historial por período (esta semana, este mes, últimos 3 meses, todos), por tipo de consumo y por categoría, y combinar los tres filtros. | ✅ |
 | RF-28 | El historial muestra el total y la cantidad de gastos del resultado filtrado. | ✅ |
 | RF-29 | El usuario puede eliminar un gasto deslizándolo (swipe). | ✅ |
 | RF-30 | Al tocar un gasto se abre una pantalla de detalle con monto, descripción, categoría, fecha completa y origen; si el gasto vino de una notificación, muestra además la billetera y el texto original. | ✅ |
-| RF-31 | Desde el detalle, el usuario puede eliminar el gasto con confirmación previa. | ✅ |
+| RF-31 | Desde la edición de un gasto, el usuario puede eliminarlo con confirmación previa. | ✅ |
+| RF-31b | Desde la edición de un gasto, el usuario puede ponerle nombre y logo al comercio; valen para todos sus gastos y entran en la copia de seguridad. | ✅ |
+| RF-31c | La app trae el logo de 81 comercios conocidos y lo muestra sin que el usuario lo cargue; si el usuario elige otro, se usa el suyo. | ✅ |
+| RF-31d | Cada gasto es una suscripción o una compra única. El usuario lo marca al cargarlo o al editarlo, para ese solo o para todos los del comercio. Netflix, Spotify y otros 15 servicios entran como suscripción desde el primer pago, salvo que el usuario los desmarque. Estadísticas muestra cuánto se fue en cada tipo en el mes. | ✅ |
+| RF-31e | La sección Suscripciones muestra lo que se paga por mes y, de cada una, el período, el próximo cobro, el último aumento y los pagos. El usuario puede corregir el inicio del período, elegir si se cobra por semana, mes o año y marcar que ya no la tiene. | ✅ |
+| RF-31f | Si un comercio sin marcar cobra un monto parecido dos meses seguidos en fechas cercanas, la app pregunta una sola vez si es una suscripción. La respuesta vale para todos sus pagos. | ✅ |
+| RF-31g | Si una billetera rechaza el pago de una suscripción, se ve en Inicio y en la suscripción, con cada intento. No suma como gasto, no cambia el período y el aviso se va cuando entra el pago. | ✅ |
+| RF-31h | Cambiar de billetera no parte una suscripción, y cada pago muestra con cuál se hizo. | ✅ |
+| RF-31i | Una suscripción con precio en dólares o euros que se paga en pesos muestra el precio original, tomado de un cobro o cargado por el usuario, y solo avisa los aumentos en esa moneda. | ✅ |
 
 ### 2.7 Presupuestos
 
@@ -155,6 +163,7 @@ pendientes · ⬜ no implementado.
 | ID | Requerimiento | Estado |
 |---|---|---|
 | RF-48 | El usuario puede exportar todo el historial de gastos a un archivo CSV. | ✅ |
+| RF-48b | El usuario puede guardar una copia de seguridad completa en un archivo e importarla (o un CSV exportado) sin duplicar gastos. | ✅ |
 | RF-49 | El usuario puede borrar todo el historial de gastos. | ✅ |
 | RF-50 | Todas las preferencias (toggles de billeteras, permisos, flag de onboarding) persisten entre sesiones. | ✅ |
 | RF-51 | Todos los datos (gastos, categorías, presupuestos) persisten localmente entre sesiones. | ✅ |

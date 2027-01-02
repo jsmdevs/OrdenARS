@@ -1,13 +1,21 @@
 package com.calvimonti.ordenars.ui.screens.historial
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.calvimonti.ordenars.data.Reloj
 import com.calvimonti.ordenars.data.repository.CategoriaRepository
+import com.calvimonti.ordenars.data.repository.ComercioRepository
 import com.calvimonti.ordenars.data.repository.GastoRepository
-import com.calvimonti.ordenars.data.repository.PresupuestoRepository
 import com.calvimonti.ordenars.domain.model.Categoria
-import com.calvimonti.ordenars.domain.model.FiltroHistorial
+import com.calvimonti.ordenars.domain.model.Comercio
+import com.calvimonti.ordenars.domain.model.FiltrosHistorial
 import com.calvimonti.ordenars.domain.model.Gasto
+import com.calvimonti.ordenars.domain.model.Moneda
+import com.calvimonti.ordenars.domain.model.Periodo
+import com.calvimonti.ordenars.domain.model.agruparCategorias
+import com.calvimonti.ordenars.domain.model.nombreDe
+import com.calvimonti.ordenars.domain.model.totalPorMoneda
 import com.calvimonti.ordenars.domain.usecase.VerificarAlertaPresupuestoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.text.SimpleDateFormat
@@ -28,57 +36,50 @@ import kotlinx.coroutines.launch
 class HistorialViewModel @Inject constructor(
     private val gastoRepository: GastoRepository,
     categoriaRepository: CategoriaRepository,
-    presupuestoRepository: PresupuestoRepository,
-    private val verificarAlertaPresupuestoUseCase: VerificarAlertaPresupuestoUseCase
+    comercioRepository: ComercioRepository,
+    private val verificarAlertaPresupuestoUseCase: VerificarAlertaPresupuestoUseCase,
+    savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val calendario = Calendar.getInstance()
-    private val mesActual = calendario.get(Calendar.MONTH) + 1
-    private val anioActual = calendario.get(Calendar.YEAR)
-
-    private val _filtroActivo = MutableStateFlow<FiltroHistorial>(FiltroHistorial.Todos)
-    val filtroActivo: StateFlow<FiltroHistorial> = _filtroActivo.asStateFlow()
+    // Desde Estadísticas se entra con un tipo de consumo: son los de este mes, como allá.
+    private val _filtros = MutableStateFlow(
+        savedStateHandle.get<String>("suscripcion")?.toBooleanStrictOrNull()
+            ?.let { FiltrosHistorial(periodo = Periodo.ESTE_MES, suscripcion = it) }
+            ?: FiltrosHistorial()
+    )
+    val filtros: StateFlow<FiltrosHistorial> = _filtros.asStateFlow()
 
     private val _busqueda = MutableStateFlow("")
     val busqueda: StateFlow<String> = _busqueda.asStateFlow()
 
+    val comercios: StateFlow<Map<String, Comercio>> = comercioRepository.obtenerTodos()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
     val categorias: StateFlow<List<Categoria>> = categoriaRepository.obtenerTodas()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /**
-     * Categoría → porcentaje usado de su presupuesto ESTE mes (0f, puede pasar
-     * de 1f). Solo las categorías que tienen un presupuesto configurado. Lo usa
-     * la fila del historial para pintar el puntito de estado.
-     */
-    val porcentajePresupuestoPorCategoria: StateFlow<Map<String, Float>> = combine(
-        presupuestoRepository.obtenerPorMes(mesActual, anioActual),
-        gastoRepository.obtenerPorMes(mesActual, anioActual)
-    ) { presupuestos, gastosDelMes ->
-        val gastadoPorCategoria = gastosDelMes.groupBy { it.categoria }
-            .mapValues { (_, lista) -> lista.sumOf { it.monto } }
-        presupuestos
-            .filter { it.montoMaximo > 0 }
-            .associate { p ->
-                p.categoria to ((gastadoPorCategoria[p.categoria] ?: 0.0) / p.montoMaximo).toFloat()
-            }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+    /** Las que tienen algún gasto: filtrar por otra no mostraría nada. */
+    val categoriasConGastos: StateFlow<List<String>> = combine(
+        gastoRepository.obtenerTodos(), categoriaRepository.obtenerTodas()
+    ) { gastos, categorias ->
+        val conGastos = gastos.map { it.categoria }.toSet()
+        agruparCategorias(categorias).flatMap { it.categorias }.map { it.nombre }.filter { it in conGastos }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val gastosFiltradosLista: StateFlow<List<Gasto>> = combine(
         gastoRepository.obtenerTodos(),
-        _filtroActivo,
-        _busqueda
-    ) { gastos, filtro, texto ->
-        val porFiltro = when (filtro) {
-            FiltroHistorial.Todos -> gastos
-            FiltroHistorial.EstaSemana -> gastos.filter { it.fecha >= inicioDeHace(Calendar.DAY_OF_YEAR, -7) }
-            FiltroHistorial.EsteMes -> gastos.filter { it.fecha >= inicioDeHace(Calendar.MONTH, 0, diaUnoDelMes = true) }
-            FiltroHistorial.Ultimos3Meses -> gastos.filter { it.fecha >= inicioDeHace(Calendar.MONTH, -3) }
-            is FiltroHistorial.Categoria -> gastos.filter { it.categoria == filtro.nombre }
-        }
+        _filtros,
+        _busqueda,
+        comercioRepository.obtenerTodos()
+    ) { gastos, filtros, texto, comercios ->
+        val porFiltro = filtros.aplicar(gastos)
         if (texto.isBlank()) {
             porFiltro
         } else {
-            porFiltro.filter { it.descripcion.contains(texto, ignoreCase = true) }
+            porFiltro.filter {
+                comercios.nombreDe(it).contains(texto, ignoreCase = true) ||
+                    it.descripcion.contains(texto, ignoreCase = true)
+            }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -86,20 +87,16 @@ class HistorialViewModel @Inject constructor(
         .map { gastos -> gastos.groupBy { etiquetaFecha(it.fecha) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-    val totalFiltrado: StateFlow<Double> = gastosFiltradosLista
-        .map { gastos -> gastos.sumOf { it.monto } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0.0)
+    val totalesFiltrados: StateFlow<Map<Moneda, Double>> = gastosFiltradosLista
+        .map { gastos -> gastos.totalPorMoneda() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val cantidadFiltrada: StateFlow<Int> = gastosFiltradosLista
         .map { it.size }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
-    fun filtrarPorCategoria(nombre: String) {
-        _filtroActivo.value = FiltroHistorial.Categoria(nombre)
-    }
-
-    fun filtrarPorPeriodo(filtro: FiltroHistorial) {
-        _filtroActivo.value = filtro
+    fun filtrar(filtros: FiltrosHistorial) {
+        _filtros.value = filtros
     }
 
     fun buscar(texto: String) {
@@ -114,22 +111,12 @@ class HistorialViewModel @Inject constructor(
             verificarAlertaPresupuestoUseCase(gasto.categoria)
         }
     }
-
-    private fun inicioDeHace(campo: Int, cantidad: Int, diaUnoDelMes: Boolean = false): Long =
-        Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            if (diaUnoDelMes) set(Calendar.DAY_OF_MONTH, 1)
-            if (cantidad != 0) add(campo, cantidad)
-        }.timeInMillis
 }
 
 private val FORMATO_FECHA_CORTA = SimpleDateFormat("EEE d MMM", Locale("es", "AR"))
 
 private fun etiquetaFecha(fechaMillis: Long): String {
-    val hoy = Calendar.getInstance()
+    val hoy = Reloj.calendario()
     val ayer = (hoy.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
     val fecha = Calendar.getInstance().apply { timeInMillis = fechaMillis }
 

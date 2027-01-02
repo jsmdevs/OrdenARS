@@ -1,6 +1,6 @@
 <div align="center">
 
-# 💸 OrdenARS
+# 💸 Consumos
 
 **Tus gastos se anotan solos.**
 
@@ -12,7 +12,7 @@ App Android que detecta automáticamente los gastos a partir de las notificacion
 ![Min SDK](https://img.shields.io/badge/minSdk-26-3DDC84?logo=android&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-![OrdenARS: gastos registrados automáticamente desde las notificaciones de 24 bancos y billeteras](docs/cover.png)
+![Consumos: gastos registrados automáticamente desde las notificaciones de bancos y billeteras](docs/cover.png)
 
 </div>
 
@@ -29,14 +29,14 @@ App Android que detecta automáticamente los gastos a partir de las notificacion
 
 ## ✨ Funcionalidades
 
-- **🔔 Detección automática** — escucha las notificaciones de 24 billeteras y bancos argentinos (Mercado Pago, Naranja X, Personal Pay, Ualá, Brubank, MODO, Galicia, Santander, BBVA y más) y registra el gasto sin que tengas que tocar nada.
+- **🔔 Detección automática** — escucha las notificaciones de 23 billeteras y bancos argentinos (Mercado Pago, Naranja X, Personal Pay, Ualá, Brubank, MODO, Galicia, Santander, BBVA y más) y registra el gasto sin que tengas que tocar nada.
 - **🏷️ Categorización inteligente** — asigna la categoría por palabras clave (`Rappi` → Comida, `SUBE` → Transporte). Las categorías, íconos, colores y palabras clave son 100 % editables.
 - **✍️ Carga manual** — para el efectivo o cualquier gasto que no llegue por notificación.
-- **🧾 Compra sin monto** — si la billetera avisa la compra pero no el importe, OrdenARS te manda una notificación que abre el formulario ya precargado: solo escribís el monto.
+- **🧾 Compra sin monto** — si la billetera avisa la compra pero no el importe, Consumos te manda una notificación que abre el formulario ya precargado: solo escribís el monto.
 - **🎯 Presupuestos mensuales** — límites por categoría con barra de progreso y alertas al 80 % y al 100 %, in-app y como notificación push.
 - **📊 Estadísticas** — gráficos de torta y barras dibujados a mano con `Canvas`.
-- **🔍 Historial** — búsqueda, filtros por período y categoría, swipe para borrar y detalle con el texto original de la notificación.
-- **📤 Exportación a CSV** — llevate tus datos cuando quieras.
+- **🔍 Historial** — búsqueda, filtros por período y categoría, logo propio para cada comercio, swipe para borrar y detalle con el texto original de la notificación.
+- **📤 Copia de seguridad y CSV** — guardá todo en un archivo y recuperalo en otro teléfono, o exportá los gastos a CSV.
 - **🔒 Privacidad total** — sin internet, sin login, sin backend. Tus datos financieros nunca salen del teléfono.
 
 ## ⚙️ Cómo funciona
@@ -51,8 +51,8 @@ flowchart LR
     E --> G["¿Cruzó el 80 %<br/>del presupuesto?"] --> H["🔔 Alerta"]
 ```
 
-1. Android le avisa a OrdenARS de cada notificación nueva (`NotificationListenerService`).
-2. Si viene de una billetera conocida, el parser extrae **monto** y **comercio**. Si no matchea un patrón de pago explícito, se ignora — mejor no registrar nada que registrar un gasto falso.
+1. Android le avisa a Consumos de cada notificación nueva (`NotificationListenerService`).
+2. Si viene de una billetera conocida, descarta los avisos de pagos rechazados y el parser extrae **monto** y **comercio**. Si no matchea un patrón de pago explícito, se ignora — mejor no registrar nada que registrar un gasto falso.
 3. El gasto se categoriza, se guarda en Room y la UI se actualiza sola gracias a `Flow`.
 4. Si el gasto hace que una categoría cruce su presupuesto, se dispara una alerta.
 
@@ -85,7 +85,7 @@ O abrí la carpeta en Android Studio (`File → Open…`), esperá el sync de Gr
 
 ### Permisos
 
-Al terminar el onboarding, la app te lleva a **Ajustes → Acceso a notificaciones** para habilitar OrdenARS. Sin ese permiso la app sigue funcionando con carga manual.
+Al terminar el onboarding, la app te lleva a **Ajustes → Acceso a notificaciones** para habilitar Consumos. Sin ese permiso la app sigue funcionando con carga manual.
 
 > [!NOTE]
 > La detección automática solo se puede probar en un **dispositivo físico** con las billeteras instaladas: el emulador no recibe sus notificaciones, y `adb` siempre publica como `com.android.shell`, que no está en la lista blanca.
@@ -101,7 +101,7 @@ Al terminar el onboarding, la app te lleva a **Ajustes → Acceso a notificacion
 
 | Qué se testea | Casos |
 |---|---|
-| `NotificationParser` | Montos en formato argentino (`1.500,50`), variantes del texto, puntuación, descriptores con `*`, notificaciones que **no** son pagos (saldo, transferencias, promos), título y cuerpo por separado, compra sin monto |
+| `NotificationParser` | Montos en formato argentino (`1.500,50`), variantes del texto, puntuación, descriptores con `*`, notificaciones que **no** son pagos (saldo, transferencias, promos), título y cuerpo por separado, compra sin monto, pagos rechazados, monedas (pesos, dólares, euros), transferencias |
 | `CategorizarGastoUseCase` | Palabras clave por defecto, mayúsculas, fallback a *Otros*, falsos positivos de palabras cortas, categorías creadas por el usuario |
 | `VerificarAlertaPresupuestoUseCase` | Bordes exactos del 80 % y 100 %, no repetir alertas, rearmado al borrar gastos, salto directo al 100 %, otras categorías y meses |
 | `EliminarCategoriaUseCase` | *Otros* protegida, categorías con gastos, borrado en cascada de presupuestos |
@@ -150,7 +150,7 @@ app/src/test/java/com/calvimonti/ordenars/
 - [x] Tests unitarios del parser y los casos de uso
 - [ ] Más patrones de notificación confirmados con casos reales
 - [ ] Registro de ingresos
-- [ ] Tema claro
+- [x] Tema claro
 
 ## 📄 Documentación
 

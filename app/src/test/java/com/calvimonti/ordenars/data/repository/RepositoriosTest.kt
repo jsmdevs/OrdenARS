@@ -4,6 +4,8 @@ import com.calvimonti.ordenars.data.local.dao.GastoDao
 import com.calvimonti.ordenars.domain.model.Categoria
 import com.calvimonti.ordenars.domain.model.Gasto
 import com.calvimonti.ordenars.domain.model.OrigenGasto
+import com.calvimonti.ordenars.domain.model.Tema
+import com.calvimonti.ordenars.domain.model.VistaConsumos
 import com.calvimonti.ordenars.fakes.FakeCategoriaDao
 import com.calvimonti.ordenars.fakes.FakeDataStore
 import com.calvimonti.ordenars.fakes.FakeGastoDao
@@ -25,13 +27,12 @@ class CategoriaRepositoryTest {
     private val repositorio = CategoriaRepository(dao)
 
     @Test
-    fun `siembra las 6 categorias por defecto una sola vez`() = runTest {
+    fun `siembra las categorias de fabrica una sola vez`() = runTest {
         repositorio.sembrarPorDefectoSiVacio()
         repositorio.sembrarPorDefectoSiVacio()
-        assertEquals(
-            listOf("Comida", "Transporte", "Entretenimiento", "Servicios", "Salud", "Otros"),
-            repositorio.obtenerTodas().first().map { it.nombre }
-        )
+        val sembradas = repositorio.obtenerTodas().first()
+        assertEquals(CATEGORIAS_DE_FABRICA.map { it.nombre }, sembradas.map { it.nombre })
+        assertEquals(38, sembradas.map { it.nombre }.toSet().size)
     }
 
     @Test
@@ -146,6 +147,16 @@ class PreferenciasRepositoryTest {
     fun `desmarcar sin nada marcado no rompe`() = runTest {
         preferencias.desmarcarAlertaPresupuestoDisparada("Comida|10|2026|80")
         assertFalse(preferencias.alertaPresupuestoYaDisparada("Comida|10|2026|80"))
+    }
+
+    @Test
+    fun `arranca siguiendo al sistema y con la lista, y recuerda lo elegido`() = runTest {
+        assertEquals(Tema.SISTEMA, preferencias.tema().first())
+        assertEquals(VistaConsumos.LISTA, preferencias.vistaConsumos().first())
+        preferencias.setTema(Tema.CLARO)
+        preferencias.setVistaConsumos(VistaConsumos.GRAFICO)
+        assertEquals(Tema.CLARO, preferencias.tema().first())
+        assertEquals(VistaConsumos.GRAFICO, preferencias.vistaConsumos().first())
     }
 
     @Test
